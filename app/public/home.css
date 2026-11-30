@@ -29,3 +29,15 @@
   font-size: 0.85em;
   color: var(--text-muted);
 }
+
+.home-section { margin-top: 2.5em; }
+.home-section h2 {
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25em;
+}
+.texts-table { width: 100%; }
+.texts-table .num { text-align: right; }
+.texts-table .author { font-style: italic; color: var(--text-muted); }
