@@ -1,0 +1,31 @@
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  padding-bottom: 0.75em;
+  border-bottom: 3px double var(--border);
+}
+.masthead h1 {
+  margin: 0;
+  font-size: 2.4em;
+  font-weight: normal;
+  letter-spacing: 0.02em;
+}
+.fist { color: var(--links); }
+.tagline {
+  margin: 0.2em 0 0;
+  font-style: italic;
+  color: var(--text-muted);
+}
+.site-nav { display: flex; gap: 1.25em; }
+.site-nav a { text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
+
+.site-footer {
+  margin-top: 4em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
