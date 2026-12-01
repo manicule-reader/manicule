@@ -6,7 +6,6 @@ const path = require("path");
 const express = require("express");
 const authRoutes = require("./routes/auth");
 const groupRoutes = require("./routes/groups");
-const requireAuth = require("./middleware/auth");
 const threadRoutes = require("./routes/threads");
 
 const app = express();
@@ -119,7 +118,7 @@ app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
-app.get("/groups", requireAuth, (req, res) => {
+app.get("/groups", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "groups.html"));
 });
 
