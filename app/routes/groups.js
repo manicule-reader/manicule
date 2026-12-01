@@ -116,6 +116,51 @@ router.get("/", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/join/:code", requireAuth, async (req, res) => {
+  const { code } = req.params;
+
+  if (!code || code.length > 64) {
+    return res.status(400).json({
+      error: "Invalid invite code",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT id, name, book_id
+       FROM groups
+       WHERE invite_code = $1`,
+      [code]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Invalid invite link",
+      });
+    }
+
+    const group = result.rows[0];
+
+    await pool.query(
+      `INSERT INTO group_members (group_id, user_id)
+       VALUES ($1, $2)
+       ON CONFLICT (group_id, user_id) DO NOTHING`,
+      [group.id, req.session.userId]
+    );
+
+    return res.status(200).json({
+      message: "Group joined successfully",
+      group,
+    });
+  } catch (error) {
+    console.error("Join group error:", error);
+
+    return res.status(500).json({
+      error: "Unable to join group",
+    });
+  }
+});
+
 router.get("/:groupId", requireAuth, requireGroupMember, async (req, res) => {
     try {
         const result = await pool.query(
