@@ -122,3 +122,17 @@ button, input, textarea, select {
   color: #8b1e1e;
   min-height: 1.5em;
 }
+
+.join-container {
+  max-width: 30em;
+  margin: 3em auto;
+  text-align: center;
+}
+
+.join-container button {
+  min-width: 10em;
+}
+
+#join-error {
+  color: #a12622;
+}

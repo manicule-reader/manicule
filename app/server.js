@@ -38,7 +38,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
-// Strict id parsing for digits only 
+
 const MAX_INT4 = 2147483647;
 function parseId(s) {
   if (!/^\d+$/.test(s)) return null;
@@ -116,6 +116,10 @@ app.get("/api/books/:id/sections/:seq", async (req, res) => {
 
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
+});
+
+app.get("/join/:code", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "join.html"));
 });
 
 app.get(["/read/:id", "/read/:id/:section"], (req, res) => {
