@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../db/pool");
 const requireAuth = require("../middleware/auth");
 const requireGroupMember = require("../middleware/groupAuth");
+const parseId = require("../utils/parseId");
 
 // mergeParams so :groupId from mount path is visible
 const router = express.Router({ mergeParams: true });
@@ -89,8 +90,8 @@ router.post("/threads", guard, async (req, res) => {
 // all of  group's highlights in one section (for drawing on load)
 router.get("/sections/:seq/threads", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const seq = Number(req.params.seq);
-  if (!Number.isInteger(seq)) {
+  const seq = parseId(req.params.seq);
+  if (seq === null) {
     return res.status(400).json({ error: "Invalid section" });
   }
 
@@ -115,8 +116,8 @@ router.get("/sections/:seq/threads", guard, async (req, res) => {
 // Comments on one thread 
 router.get("/threads/:threadId/comments", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const threadId = Number(req.params.threadId);
-  if (!Number.isInteger(threadId)) {
+  const threadId = parseId(req.params.threadId);
+  if (threadId === null || threadId === 0) {
     return res.status(400).json({ error: "Invalid thread" });
   }
 
@@ -147,9 +148,9 @@ router.get("/threads/:threadId/comments", guard, async (req, res) => {
 // Reply to a thread
 router.post("/threads/:threadId/comments", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const threadId = Number(req.params.threadId);
+  const threadId = parseId(req.params.threadId);
   const body = cleanBody(req.body.body);
-  if (!Number.isInteger(threadId)) {
+  if (threadId === null || threadId === 0) {
     return res.status(400).json({ error: "Invalid thread" });
   }
   if (!body) {
