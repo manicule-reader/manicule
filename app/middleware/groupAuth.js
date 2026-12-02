@@ -1,9 +1,10 @@
 const pool = require("../db/pool");
+const parseId = require("../utils/parseId");
 
 async function requireGroupMember(req, res, next) {
-  const groupId = Number(req.params.groupId);
+  const groupId = parseId(req.params.groupId);
 
-  if (!Number.isInteger(groupId)) {
+  if (groupId === null || groupId === 0) {
     return res.status(400).json({
       error: "Valid group ID is required",
     });

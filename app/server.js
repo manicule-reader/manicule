@@ -7,6 +7,7 @@ const express = require("express");
 const authRoutes = require("./routes/auth");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
+const parseId = require("./utils/parseId");
 
 const app = express();
 
@@ -38,13 +39,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
-// Strict id parsing for digits only 
-const MAX_INT4 = 2147483647;
-function parseId(s) {
-  if (!/^\d+$/.test(s)) return null;
-  const n = Number(s);
-  return n <= MAX_INT4 ? n : null;
-}
 
 // Book info + table of contents
 app.get("/api/books/:id", async (req, res) => {
