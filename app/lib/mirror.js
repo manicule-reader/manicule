@@ -29,8 +29,13 @@ async function fetchFromMirror(id) {
     try {
       const response = await axios.get(dir + filename, {
         headers: { "User-Agent": USER_AGENT },
+        //get raw bytes so we can pick the decoding ourselves
+        responseType: "arraybuffer",
+        timeout: 30000,
       });
-      return response.data;
+      //-8 files are latin-1, everything else is utf-8
+      const encoding = filename.endsWith("-8.txt") ? "latin1" : "utf-8";
+      return new TextDecoder(encoding).decode(response.data);
     } catch (error) {
       //only keep trying if the file wasn't found
       if (error.response && error.response.status === 404) continue;
