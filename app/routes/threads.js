@@ -16,6 +16,15 @@ function cleanBody(body) {
   return trimmed.length > MAX_COMMENT ? null : trimmed;
 }
 
+function broadcast(req, groupId, event, payload) {
+  try {
+    req.app.get("io")?.to(`group:${groupId}`).emit(event, payload);
+  } catch (error) {
+    console.error(`${event} broadcast failed:`, error);
+  }
+}
+
+
 // create a thread on a highlighted range + its first comment
 router.post("/threads", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
@@ -70,9 +79,7 @@ router.post("/threads", guard, async (req, res) => {
     );
     await client.query("COMMIT");
 
-    req.app.get("io").to(`group:${groupId}`).emit("thread:new", {
-      thread: thread.rows[0],
-    });
+    broadcast(req, groupId, "thread:new", { thread: thread.rows[0] });
 
     return res.status(201).json({
       thread: thread.rows[0],
@@ -177,7 +184,7 @@ router.post("/threads/:threadId/comments", guard, async (req, res) => {
       return res.status(404).json({ error: "Thread not found" });
     }
     const comment = result.rows[0];
-    req.app.get("io").to(`group:${groupId}`).emit("comment:new", comment);
+    broadcast(req, groupId, "comment:new", comment);
     return res.status(201).json({ comment });
   } catch (error) {
     console.error("Reply error:", error);
