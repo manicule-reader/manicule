@@ -24,7 +24,7 @@ async function getCatalogBytes() {
 
 //"Austen, Jane, 1775-1817" -> "Jane Austen", only the first author is kept
 function cleanAuthor(catalogAuthor) {
-    const first = (catalogAuthor || "").split(";")[0].replace(/,?\s*\d{3,4}\??\s*-.*$/, "").trim();
+    const first = (catalogAuthor || "").split(";")[0].replace(/,?\s*\d{1,4}\??\s*(?:BCE\s*)?-.*$/, "").trim();
     const parts = first.split(",").map((p) => p.trim());
     return parts.length >= 2 ? parts[1] + " " + parts[0] : first;
 }
