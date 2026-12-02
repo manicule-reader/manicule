@@ -16,6 +16,15 @@ function cleanBody(body) {
   return trimmed.length > MAX_COMMENT ? null : trimmed;
 }
 
+function broadcast(req, groupId, event, payload) {
+  try {
+    req.app.get("io")?.to(`group:${groupId}`).emit(event, payload);
+  } catch (error) {
+    console.error(`${event} broadcast failed:`, error);
+  }
+}
+
+
 // create a thread on a highlighted range + its first comment
 router.post("/threads", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
@@ -69,6 +78,8 @@ router.post("/threads", guard, async (req, res) => {
       [thread.rows[0].id, req.session.userId, body]
     );
     await client.query("COMMIT");
+
+    broadcast(req, groupId, "thread:new", { thread: thread.rows[0] });
 
     return res.status(201).json({
       thread: thread.rows[0],
@@ -158,10 +169,13 @@ router.post("/threads/:threadId/comments", guard, async (req, res) => {
   try {
     // insert only if the thread is in this group
     const result = await pool.query(
-      `INSERT INTO comments (thread_id, user_id, body)
-       SELECT t.id, $3, $4 FROM threads t
-       WHERE t.id = $1 AND t.group_id = $2
-       RETURNING id, thread_id, user_id, body, created_at`,
+      `WITH c AS (
+        INSERT INTO comments (thread_id, user_id, body)
+        SELECT t.id, $3, $4 FROM threads t
+        WHERE t.id = $1 AND t.group_id = $2
+        RETURNING id, thread_id, user_id, body, created_at
+      )
+      SELECT c.*, u.username FROM c LEFT JOIN users u ON u.id = c.user_id`,
       [threadId, groupId, req.session.userId, body]
     );
     //  t.group_id = $2 check stops a member of group A reading group B's threads by guessing ids
@@ -169,7 +183,9 @@ router.post("/threads/:threadId/comments", guard, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "Thread not found" });
     }
-    return res.status(201).json({ comment: result.rows[0] });
+    const comment = result.rows[0];
+    broadcast(req, groupId, "comment:new", comment);
+    return res.status(201).json({ comment });
   } catch (error) {
     console.error("Reply error:", error);
     return res.status(500).json({ error: "Unable to post comment" });
