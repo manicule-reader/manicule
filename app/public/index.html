@@ -25,29 +25,13 @@
     <section class="home-section">
   <h2>Public texts</h2>
   <table class="texts-table">
-    <thead>
-      <tr><th>Title</th><th>Author</th><th class="num">Threads</th><th>Last activity</th></tr>
-    </thead>
-    <tbody>
-      <tr>
-        <td><a href="/read/1">Pride and Prejudice</a></td>
-        <td class="author">Jane Austen</td><td class="num">12</td><td>2 hours ago</td>
-      </tr>
-      <!-- placeholder rows until we have a books list endpoint -->
-      <tr>
-        <td><a href="#">Frankenstein</a></td>
-        <td class="author">Mary Shelley</td><td class="num">7</td><td>yesterday</td>
-      </tr>
-      <tr>
-        <td><a href="#">Middlemarch</a></td>
-        <td class="author">George Eliot</td><td class="num">4</td><td>3 days ago</td>
-      </tr>
-      <tr>
-        <td><a href="#">The Souls of Black Folk</a></td>
-        <td class="author">W. E. B. Du Bois</td><td class="num">3</td><td>last week</td>
-      </tr>
-    </tbody>
-  </table>
+  <thead>
+    <tr><th>Title</th><th>Author</th><th class="num">Chapters</th><th class="num">Groups reading</th></tr>
+  </thead>
+  <tbody id="books-body">
+    <tr><td colspan="4" class="meta">Loading…</td></tr>
+  </tbody>
+</table>
 </section>
 
 <section class="home-section">
