@@ -1,0 +1,318 @@
+const { test, before, after } = require("node:test");
+const assert = require("node:assert/strict");
+const crypto = require("node:crypto");
+
+require("dotenv").config();
+
+const pool = require("../app/db/pool");
+
+const BASE_URL =
+  process.env.TEST_BASE_URL || "http://localhost:3000";
+
+let user1Cookie;
+let user2Cookie;
+let groupA;
+let groupB;
+let threadA;
+let threadB;
+let passageId;
+let sectionSeq;
+
+const createdGroupIds = [];
+
+// Helper for sending authenticated API requests
+async function request(path, method = "GET", cookie, body) {
+  const headers = {};
+
+  if (cookie) {
+    headers.Cookie = cookie;
+  }
+
+  if (body !== undefined) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const response = await fetch(`${BASE_URL}${path}`, {
+    method,
+    headers,
+    body: body === undefined
+      ? undefined
+      : JSON.stringify(body),
+  });
+
+  return response;
+}
+
+// Log in and retrieve the session cookie
+async function login(email) {
+  const response = await request(
+    "/api/auth/login",
+    "POST",
+    null,
+    {
+      email,
+      password: "password123",
+    }
+  );
+
+  assert.equal(response.status, 200);
+
+  const cookie = response.headers.get("set-cookie");
+
+  assert.ok(cookie, "Login should return a session cookie");
+
+  return cookie.split(";")[0];
+}
+
+// Create a temporary test group
+async function createGroup(cookie, name, bookId) {
+  const response = await request(
+    "/api/groups",
+    "POST",
+    cookie,
+    {
+      name,
+      book_id: bookId,
+    }
+  );
+
+  assert.equal(response.status, 201);
+
+  const data = await response.json();
+
+  createdGroupIds.push(data.group.id);
+
+  return data.group;
+}
+
+// Create a thread with its first comment
+async function createThread(cookie, groupId) {
+  const response = await request(
+    `/api/groups/${groupId}/threads`,
+    "POST",
+    cookie,
+    {
+      passage_id: passageId,
+      start_offset: 0,
+      end_offset: 5,
+      body: "Access control test comment",
+    }
+  );
+
+  assert.equal(response.status, 201);
+
+  const data = await response.json();
+
+  return data.thread;
+}
+
+// Prepare isolated test groups
+before(async () => {
+  user1Cookie = await login("sample1@example.com");
+  user2Cookie = await login("sample2@example.com");
+
+  const result = await pool.query(
+    `SELECT p.id, p.book_id, s.seq AS section_seq
+     FROM passages p
+     JOIN sections s ON s.id = p.section_id
+     WHERE char_length(p.body) >= 5
+     ORDER BY p.id
+     LIMIT 1`
+  );
+
+  assert.ok(
+    result.rows.length > 0,
+    "Sample book data must exist"
+  );
+
+  const passage = result.rows[0];
+
+  passageId = passage.id;
+  sectionSeq = passage.section_seq;
+
+  const suffix = crypto.randomUUID();
+
+  groupA = await createGroup(
+    user1Cookie,
+    `Access Test A ${suffix}`,
+    passage.book_id
+  );
+
+  groupB = await createGroup(
+    user2Cookie,
+    `Access Test B ${suffix}`,
+    passage.book_id
+  );
+
+  threadA = await createThread(user1Cookie, groupA.id);
+  threadB = await createThread(user2Cookie, groupB.id);
+});
+
+// Remove only the groups created by these tests
+after(async () => {
+  try {
+    if (createdGroupIds.length > 0) {
+      await pool.query(
+        "DELETE FROM groups WHERE id = ANY($1::integer[])",
+        [createdGroupIds]
+      );
+    }
+  } finally {
+    await pool.end();
+  }
+});
+
+test("Logged-out users cannot list threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/sections/${sectionSeq}/threads`
+  );
+
+  assert.equal(response.status, 401);
+});
+
+test("Members can list their own group's threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/sections/${sectionSeq}/threads`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+
+  assert.ok(
+    data.threads.some(thread => thread.id === threadA.id)
+  );
+
+  assert.ok(
+    !data.threads.some(thread => thread.id === threadB.id)
+  );
+});
+
+test("Non-members cannot list group threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/sections/${sectionSeq}/threads`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Non-members cannot create threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads`,
+    "POST",
+    user2Cookie,
+    {
+      passage_id: passageId,
+      start_offset: 0,
+      end_offset: 5,
+      body: "Unauthorized thread",
+    }
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Non-members cannot read comments", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadA.id}/comments`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Non-members cannot post comments", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadA.id}/comments`,
+    "POST",
+    user2Cookie,
+    {
+      body: "Unauthorized reply",
+    }
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Changing the thread ID cannot expose another group", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadB.id}/comments`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 404);
+});
+
+test("Changing the thread ID cannot allow unauthorized replies", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadB.id}/comments`,
+    "POST",
+    user1Cookie,
+    {
+      body: "Cross-group reply attempt",
+    }
+  );
+
+  assert.equal(response.status, 404);
+});
+
+test("Members can read comments in their own group", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadA.id}/comments`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+
+  assert.ok(
+    data.comments.some(
+      comment => comment.body === "Access control test comment"
+    )
+  );
+});
+
+test("Members can reply to their own group's threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/threads/${threadA.id}/comments`,
+    "POST",
+    user1Cookie,
+    {
+      body: "Authorized reply",
+    }
+  );
+
+  assert.equal(response.status, 201);
+});
+
+test("Malformed group IDs return 400", async () => {
+  for (const id of ["1.0", "1e0", "-1", "999999999999"]) {
+    const response = await request(
+      `/api/groups/${id}`,
+      "GET",
+      user1Cookie
+    );
+
+    assert.equal(response.status, 400);
+  }
+});
+
+test("Malformed thread IDs return 400", async () => {
+  for (const id of ["1.0", "-1", "0", "999999999999"]) {
+    const response = await request(
+      `/api/groups/${groupA.id}/threads/${id}/comments`,
+      "GET",
+      user1Cookie
+    );
+
+    assert.equal(response.status, 400);
+  }
+});
