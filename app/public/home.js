@@ -44,7 +44,9 @@ async function showBooks() {
 
       const title = document.createElement("td");
       const link = document.createElement("a");
-      link.href = `/read/${b.id}`;
+    link.href = b.public_group_id
+        ? `/read/${b.id}?group=${b.public_group_id}`
+        : `/read/${b.id}`;
       link.textContent = b.title;
       title.append(link);
 

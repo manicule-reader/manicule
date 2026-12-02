@@ -78,8 +78,3 @@ ALTER TABLE groups ALTER COLUMN owner_id DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_public_group_per_book
     ON groups (book_id) WHERE is_public;
 
--- Every book gets a public discussion group
-INSERT INTO groups (name, book_id, invite_code, is_public)
-SELECT 'Public discussion', b.id, 'public-' || b.id, true
-FROM books b
-ON CONFLICT DO NOTHING;

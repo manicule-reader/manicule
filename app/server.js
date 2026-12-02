@@ -46,7 +46,10 @@ app.get("/api/books", async (req, res) => {
     const result = await pool.query(
       `SELECT b.id, b.title, b.author,
               (SELECT count(*) FROM sections s WHERE s.book_id = b.id)::int AS chapters,
-              (SELECT count(*) FROM groups g WHERE g.book_id = b.id)::int AS groups
+              (SELECT count(*) FROM groups g
+                 WHERE g.book_id = b.id AND NOT g.is_public)::int AS groups,
+              (SELECT g.id FROM groups g
+                 WHERE g.book_id = b.id AND g.is_public) AS public_group_id
        FROM books b
        ORDER BY b.title`
     );

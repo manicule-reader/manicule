@@ -56,3 +56,9 @@ SELECT
 FROM groups g
 JOIN users u ON u.username IN ('sampleuser1', 'sampleuser2')
 WHERE g.invite_code = 'sample-pride-and-prejudice-group';
+
+-- Every book gets a public discussion group
+INSERT INTO groups (name, book_id, invite_code, is_public)
+SELECT 'Public discussion', b.id, 'public-' || b.id, true
+FROM books b
+ON CONFLICT DO NOTHING;
