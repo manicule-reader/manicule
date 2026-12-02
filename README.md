@@ -76,4 +76,25 @@ Open http://localhost:3000/read/1
 - `role "username" does not exist`: your shell or `.env` still has the placeholder URL from `.env.example`.
 - `connection to server on socket ... failed`: Postgres isn't running. On Mac, `brew services start postgresql@17`.
 - `Cannot find module ...`: run `npm install`.
- 
+
+## Testing
+
+The group access-control integration tests verify authentication,
+group membership, thread isolation, comment permissions, and
+invalid ID handling.
+
+Use a local development database with the sample data loaded.
+Start the server with:
+
+```bash
+npm start
+```
+
+In another terminal, run:
+
+```bash
+npm test
+```
+
+The tests create temporary groups and threads and remove them
+after execution. Do not run these tests against production.
