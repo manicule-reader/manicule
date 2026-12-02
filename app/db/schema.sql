@@ -71,3 +71,9 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 
 CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire);
+
+-- Public discussion: one open group per book
+ALTER TABLE groups ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT false;
+ALTER TABLE groups ALTER COLUMN owner_id DROP NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS one_public_group_per_book
+    ON groups (book_id) WHERE is_public;
