@@ -99,3 +99,24 @@ curl http://localhost:3000/api/texts/[id]
 where [id] is the Gutenberg ID of the text you wish to download. The catalog holds the list of these for reference.
 
 If all of those worked properly, the text should be downloaded to your local DB, and you will be able to view it from the reader.
+## Testing
+
+The group access-control integration tests verify authentication,
+group membership, thread isolation, comment permissions, and
+invalid ID handling.
+
+Use a local development database with the sample data loaded.
+Start the server with:
+
+```bash
+npm start
+```
+
+In another terminal, run:
+
+```bash
+npm test
+```
+
+The tests create temporary groups and threads and remove them
+after execution. Do not run these tests against production.
