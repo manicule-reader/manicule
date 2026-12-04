@@ -1,0 +1,69 @@
+.masthead {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 1em;
+  padding-bottom: 0.75em;
+  border-bottom: 3px double var(--border);
+}
+.masthead h1 {
+  margin: 0;
+  font-size: 2.4em;
+  font-weight: normal;
+  letter-spacing: 0.02em;
+}
+.fist { color: var(--links); }
+.tagline {
+  margin: 0.2em 0 0;
+  font-style: italic;
+  color: var(--text-muted);
+}
+.site-nav { display: flex; gap: 1.25em; }
+.site-nav a { text-decoration: none; }
+.site-nav a:hover { text-decoration: underline; }
+
+.site-footer {
+  margin-top: 4em;
+  padding-top: 0.75em;
+  border-top: 1px solid var(--border);
+  font-size: 0.85em;
+  color: var(--text-muted);
+}
+
+.home-section { margin-top: 2.5em; }
+.home-section h2 {
+  font-weight: normal;
+  font-variant: small-caps;
+  letter-spacing: 0.05em;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 0.25em;
+}
+.texts-table { width: 100%; }
+.texts-table .num { text-align: right; }
+.texts-table .author { font-style: italic; color: var(--text-muted); }
+
+.more-link {
+  margin-top: 0.75em;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--links);
+  cursor: pointer;
+}
+.more-link:hover { text-decoration: underline; }
+.more-link:disabled { color: var(--text-muted); cursor: default; }
+
+.discussion-list { list-style: none; padding: 0; margin: 0; }
+.discussion-list li {
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--border);
+}
+.discussion-list blockquote {
+  margin: 0 0 0.35em;
+  padding: 0 0 0 0.75em;
+  border-left: 3px solid var(--border);
+  background: none;
+  font-style: italic;
+}
+.meta { margin: 0; font-size: 0.85em; color: var(--text-muted); }

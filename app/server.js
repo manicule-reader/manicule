@@ -43,6 +43,34 @@ app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
 
+// Insert cap on books on homepage
+const BOOKS_DEFAULT_LIMIT = 10;
+const BOOKS_MAX_LIMIT = 50;
+
+app.get("/api/books", async (req, res) => {
+  const limit = Math.min(
+    parseId(req.query.limit ?? "") || BOOKS_DEFAULT_LIMIT,
+    BOOKS_MAX_LIMIT
+  );
+  const offset = parseId(req.query.offset ?? "") ?? 0;
+  try {
+    const result = await pool.query(
+      `SELECT b.id, b.title, b.author,
+              (SELECT count(*) FROM sections s WHERE s.book_id = b.id)::int AS chapters,
+              (SELECT count(*) FROM groups g WHERE g.book_id = b.id)::int AS groups
+       FROM books b
+       ORDER BY b.title, b.id
+       LIMIT $1 OFFSET $2`,
+      [limit, offset]
+    );
+    const total = await pool.query("SELECT count(*)::int AS n FROM books");
+    res.json({ books: result.rows, total: total.rows[0].n });
+  } catch (error) {
+    console.error("Book list error:", error);
+    res.status(500).json({ error: "Unable to load books" });
+  }
+});
+
 // Book info + table of contents
 app.get("/api/books/:id", async (req, res) => {
   const id = parseId(req.params.id);

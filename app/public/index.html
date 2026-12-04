@@ -1,13 +1,59 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manicule</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
   <link rel="stylesheet" href="/manicule.css">
-  <title>Manicule</title>
+  <link rel="stylesheet" href="/home.css">
 </head>
 <body>
-  <h1>Manicule</h1> <p>Skeleton with css.</p>
+  <header class="masthead">
+    <div>
+      <h1><span class="fist">☞</span> Manicule</h1>
+      <p class="tagline">Read together, argue with the text.</p>
+    </div>
+    <nav class="site-nav">
+      <a href="/">Library</a>
+      <a href="/groups">My groups</a>
+      <span id="account"><a href="/login">Log in</a></span>
+    </nav>
+  </header>
 
+  <main>
+    <section class="home-section">
+  <h2>Public texts</h2>
+  <table class="texts-table">
+  <thead>
+    <tr><th>Title</th><th>Author</th><th class="num">Chapters</th><th class="num">Groups reading</th></tr>
+  </thead>
+  <tbody id="books-body">
+    <tr><td colspan="4" class="meta">Loading…</td></tr>
+  </tbody>
+</table>
+<button type="button" id="more-books" class="more-link" hidden>Show more</button>
+</section>
+
+<section class="home-section">
+  <h2>Recent discussion</h2>
+  <ul class="discussion-list">
+    <li>
+      <blockquote>It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife.</blockquote>
+      <p class="meta">Pride and Prejudice, ch. 1 · <a href="/read/1/1">5 replies</a> · started by sampleuser1</p>
+    </li>
+    <li>
+      <blockquote>Beware; for I am fearless, and therefore powerful.</blockquote>
+      <p class="meta">Frankenstein, ch. 20 · <a href="#">3 replies</a> · started by sampleuser2</p>
+    </li>
+  </ul>
+</section>
+
+  </main>
+
+  <footer class="site-footer">
+    <p>Manicule - CS 375 Fall 2026</p>
+  </footer>
+<script type="module" src="/home.js"></script>
 </body>
 </html>
