@@ -30,6 +30,31 @@ function setHeader(title, author) {
   $("#author").textContent = author;
 }
 
+// Show group navigation for authenticated group members
+async function loadGroupHeader() {
+  if (!groupId) return;
+
+  try {
+    const res = await fetch(
+      `/api/groups/${encodeURIComponent(groupId)}`
+    );
+
+    if (!res.ok) return;
+
+    const { group } = await res.json();
+
+    const groupLink = $("#reader-group-name");
+
+    groupLink.textContent = group.name;
+    groupLink.href = `/groups/${group.id}/settings`;
+    groupLink.title = "Open group settings";
+
+    $("#reader-group-header").hidden = false;
+  } catch (error) {
+    console.error("Unable to load group header:", error);
+  }
+}
+
 function notFound() {
   $("#title").textContent = "Not found";
 }
@@ -457,3 +482,5 @@ if (sectionSeq) {
 } else {
   await showContents();
 }
+
+loadGroupHeader();
