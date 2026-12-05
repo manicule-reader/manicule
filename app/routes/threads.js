@@ -2,6 +2,7 @@ const express = require("express");
 const pool = require("../db/pool");
 const requireAuth = require("../middleware/auth");
 const requireGroupMember = require("../middleware/groupAuth");
+const parseId = require("../utils/parseId");
 
 // mergeParams so :groupId from mount path is visible
 const router = express.Router({ mergeParams: true });
@@ -14,6 +15,15 @@ function cleanBody(body) {
   const trimmed = body.trim();
   return trimmed.length > MAX_COMMENT ? null : trimmed;
 }
+
+function broadcast(req, groupId, event, payload) {
+  try {
+    req.app.get("io")?.to(`group:${groupId}`).emit(event, payload);
+  } catch (error) {
+    console.error(`${event} broadcast failed:`, error);
+  }
+}
+
 
 // create a thread on a highlighted range + its first comment
 router.post("/threads", guard, async (req, res) => {
@@ -69,6 +79,8 @@ router.post("/threads", guard, async (req, res) => {
     );
     await client.query("COMMIT");
 
+    broadcast(req, groupId, "thread:new", { thread: thread.rows[0] });
+
     return res.status(201).json({
       thread: thread.rows[0],
       comment: comment.rows[0],
@@ -85,8 +97,8 @@ router.post("/threads", guard, async (req, res) => {
 // all of  group's highlights in one section (for drawing on load)
 router.get("/sections/:seq/threads", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const seq = Number(req.params.seq);
-  if (!Number.isInteger(seq)) {
+  const seq = parseId(req.params.seq);
+  if (seq === null) {
     return res.status(400).json({ error: "Invalid section" });
   }
 
@@ -111,8 +123,8 @@ router.get("/sections/:seq/threads", guard, async (req, res) => {
 // Comments on one thread 
 router.get("/threads/:threadId/comments", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const threadId = Number(req.params.threadId);
-  if (!Number.isInteger(threadId)) {
+  const threadId = parseId(req.params.threadId);
+  if (threadId === null || threadId === 0) {
     return res.status(400).json({ error: "Invalid thread" });
   }
 
@@ -143,9 +155,9 @@ router.get("/threads/:threadId/comments", guard, async (req, res) => {
 // Reply to a thread
 router.post("/threads/:threadId/comments", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
-  const threadId = Number(req.params.threadId);
+  const threadId = parseId(req.params.threadId);
   const body = cleanBody(req.body.body);
-  if (!Number.isInteger(threadId)) {
+  if (threadId === null || threadId === 0) {
     return res.status(400).json({ error: "Invalid thread" });
   }
   if (!body) {
@@ -157,10 +169,13 @@ router.post("/threads/:threadId/comments", guard, async (req, res) => {
   try {
     // insert only if the thread is in this group
     const result = await pool.query(
-      `INSERT INTO comments (thread_id, user_id, body)
-       SELECT t.id, $3, $4 FROM threads t
-       WHERE t.id = $1 AND t.group_id = $2
-       RETURNING id, thread_id, user_id, body, created_at`,
+      `WITH c AS (
+        INSERT INTO comments (thread_id, user_id, body)
+        SELECT t.id, $3, $4 FROM threads t
+        WHERE t.id = $1 AND t.group_id = $2
+        RETURNING id, thread_id, user_id, body, created_at
+      )
+      SELECT c.*, u.username FROM c LEFT JOIN users u ON u.id = c.user_id`,
       [threadId, groupId, req.session.userId, body]
     );
     //  t.group_id = $2 check stops a member of group A reading group B's threads by guessing ids
@@ -168,7 +183,9 @@ router.post("/threads/:threadId/comments", guard, async (req, res) => {
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "Thread not found" });
     }
-    return res.status(201).json({ comment: result.rows[0] });
+    const comment = result.rows[0];
+    broadcast(req, groupId, "comment:new", comment);
+    return res.status(201).json({ comment });
   } catch (error) {
     console.error("Reply error:", error);
     return res.status(500).json({ error: "Unable to post comment" });
