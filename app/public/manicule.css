@@ -267,3 +267,18 @@ button, input, textarea, select {
 #reader-group-name {
   font-weight: bold;
 }
+
+#change-book-form {
+  margin-top: 1em;
+  padding: 1em;
+  border: 1px solid var(--border);
+}
+
+#book-select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+#change-book-status {
+  color: var(--text-muted);
+}

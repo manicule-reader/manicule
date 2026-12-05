@@ -46,10 +46,29 @@
             <strong id="book-title"></strong>
             <p id="book-author"></p>
           </div>
-          <button id="change-text" type="button" hidden disabled>
+          <button id="change-text" type="button" hidden>
             Change text
           </button>
         </div>
+        <form id="change-book-form" hidden>
+            <label for="book-select">Select a new text</label>
+
+            <select id="book-select" required></select>
+
+            <p>
+              Previous highlights and discussions will be preserved.
+            </p>
+
+            <button id="save-book" type="submit">
+              Save changes
+            </button>
+
+            <button id="cancel-book" type="button">
+              Cancel
+            </button>
+
+            <p id="change-book-status" role="status"></p>
+        </form>
       </section>
 
       <p><a id="back-reader">Back to reader</a></p>
