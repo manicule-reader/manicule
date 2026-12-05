@@ -94,12 +94,28 @@ router.post("/threads", guard, async (req, res) => {
   }
 });
 
-// all of  group's highlights in one section (for drawing on load)
+// List group highlights for a specific book and section
 router.get("/sections/:seq/threads", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
   const seq = parseId(req.params.seq);
+
+  const bookId = req.query.book_id === undefined
+    ? null
+    : parseId(req.query.book_id);
+
   if (seq === null) {
-    return res.status(400).json({ error: "Invalid section" });
+    return res.status(400).json({
+      error: "Invalid section",
+    });
+  }
+
+  if (
+    req.query.book_id !== undefined &&
+    (bookId === null || bookId === 0)
+  ) {
+    return res.status(400).json({
+      error: "Invalid book ID",
+    });
   }
 
   try {
@@ -113,13 +129,20 @@ router.get("/sections/:seq/threads", guard, async (req, res) => {
        WHERE t.group_id = $1
          AND s.seq = $2
          AND p.book_id = g.book_id
+         AND p.book_id = COALESCE($3::integer, g.book_id)
        ORDER BY p.seq, t.start_offset`,
-      [groupId, seq]
+      [groupId, seq, bookId]
     );
-    return res.json({ threads: result.rows });
+
+    return res.json({
+      threads: result.rows,
+    });
   } catch (error) {
     console.error("List threads error:", error);
-    return res.status(500).json({ error: "Unable to load threads" });
+
+    return res.status(500).json({
+      error: "Unable to load threads",
+    });
   }
 });
 

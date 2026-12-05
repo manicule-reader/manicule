@@ -1,15 +1,9 @@
-// "/read/1/2".split("/") changed to ["", "read", "1", "2"]
 const [, , bookId, sectionSeq] = location.pathname.split("/");
-// which reading group's highlights to show (/read/1/2?group=5)
 const groupId = new URLSearchParams(location.search).get("group");
 
 const $ = (sel) => document.querySelector(sel);
-
-// passage id -> raw body text from the API (offsets are measured against this)
 const bodies = new Map();
-// passage id -> that passage's .pbody element
 const bodyEls = new Map();
-// passage id -> [{ id, start_offset, end_offset }, ...]
 const threadsByPassage = new Map();
 
 function link(href, text) {
@@ -42,6 +36,13 @@ async function loadGroupHeader() {
     if (!res.ok) return;
 
     const { group } = await res.json();
+
+    if (Number(bookId) !== group.book_id) {
+      window.location.replace(
+        `/read/${group.book_id}?group=${group.id}`
+      );
+      return;
+    }
 
     const groupLink = $("#reader-group-name");
 
@@ -143,7 +144,9 @@ function addThread(t) {
 
 async function loadThreads() {
   if (!groupId) return;
-  const res = await fetch(`/api/groups/${groupId}/sections/${sectionSeq}/threads`);
+  const res = await fetch(
+    `/api/groups/${groupId}/sections/${sectionSeq}/threads?book_id=${encodeURIComponent(bookId)}`
+  );
   if (!res.ok) {
     // 401 = not logged in, 403 = not in this group: just read without highlights
     console.warn("Could not load highlights:", res.status);
