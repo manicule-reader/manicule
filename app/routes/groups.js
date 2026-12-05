@@ -169,6 +169,61 @@ router.post("/join/:code", requireAuth, async (req, res) => {
   }
 });
 
+// Retrieve group settings and member information
+router.get("/:groupId/settings", requireAuth, requireGroupMember, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+
+  try {
+    const groupResult = await pool.query(
+      `SELECT
+         g.id,
+         g.name,
+         g.book_id,
+         g.invite_code,
+         g.owner_id,
+         b.title AS book_title,
+         b.author AS book_author
+       FROM groups g
+       JOIN books b ON b.id = g.book_id
+       WHERE g.id = $1`,
+      [groupId]
+    );
+
+    if (groupResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Group not found",
+      });
+    }
+
+    const group = groupResult.rows[0];
+
+    const membersResult = await pool.query(
+      `SELECT
+         u.id,
+         u.username,
+         (u.id = g.owner_id) AS is_owner
+       FROM group_members gm
+       JOIN users u ON u.id = gm.user_id
+       JOIN groups g ON g.id = gm.group_id
+       WHERE gm.group_id = $1
+       ORDER BY is_owner DESC, u.username`,
+      [groupId]
+    );
+
+    return res.json({
+      group,
+      members: membersResult.rows,
+      is_owner: group.owner_id === req.session.userId,
+    });
+  } catch (error) {
+    console.error("Group settings error:", error);
+
+    return res.status(500).json({
+      error: "Unable to load group settings",
+    });
+  }
+});
+
 router.get("/:groupId", requireAuth, requireGroupMember, async (req, res) => {
     try {
         const result = await pool.query(
