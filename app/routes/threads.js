@@ -161,6 +161,164 @@ router.get("/sections/:seq/threads", guard, async (req, res) => {
   }
 });
 
+// List whole-book discussions for the group's current book
+router.get("/discussions", guard, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+  const bookId = parseId(req.query.book_id);
+
+  if (bookId === null || bookId === 0) {
+    return res.status(400).json({
+      error: "Valid book ID is required",
+    });
+  }
+
+  try {
+    const result = await pool.query(
+      `SELECT
+         t.id,
+         t.group_id,
+         t.book_id,
+         t.created_by,
+         t.created_at,
+         u.username,
+         first_comment.body,
+         (
+           SELECT COUNT(*)::INTEGER
+           FROM comments c
+           WHERE c.thread_id = t.id
+         ) AS comment_count
+       FROM threads t
+       JOIN groups g ON g.id = t.group_id
+       LEFT JOIN users u ON u.id = t.created_by
+       LEFT JOIN LATERAL (
+         SELECT body
+         FROM comments
+         WHERE thread_id = t.id
+         ORDER BY created_at, id
+         LIMIT 1
+       ) first_comment ON true
+       WHERE t.group_id = $1
+         AND t.book_id = $2
+         AND t.book_id = g.book_id
+         AND t.passage_id IS NULL
+       ORDER BY t.created_at DESC, t.id DESC`,
+      [groupId, bookId]
+    );
+
+    return res.json({
+      threads: result.rows,
+    });
+  } catch (error) {
+    console.error("List discussions error:", error);
+
+    return res.status(500).json({
+      error: "Unable to load discussions",
+    });
+  }
+});
+
+// Create a whole-book discussion and its first comment
+router.post("/discussions", guard, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+  const { book_id } = req.body;
+  const body = cleanBody(req.body.body);
+
+  if (
+    !Number.isInteger(book_id) ||
+    book_id <= 0 ||
+    book_id > 2147483647
+  ) {
+    return res.status(400).json({
+      error: "Valid book ID is required",
+    });
+  }
+
+  if (!body) {
+    return res.status(400).json({
+      error: `Comment is required (max ${MAX_COMMENT} characters)`,
+    });
+  }
+
+  let client;
+
+  try {
+    client = await pool.connect();
+    await client.query("BEGIN");
+
+    // Verify that the book is currently assigned to this group.
+    const group = await client.query(
+      `SELECT book_id
+       FROM groups
+       WHERE id = $1
+       FOR SHARE`,
+      [groupId]
+    );
+
+    if (
+      group.rows.length === 0 ||
+      group.rows[0].book_id !== book_id
+    ) {
+      await client.query("ROLLBACK");
+
+      return res.status(404).json({
+        error: "Book is not the group's current text",
+      });
+    }
+
+    const thread = await client.query(
+      `INSERT INTO threads (
+         group_id,
+         book_id,
+         created_by
+       )
+       VALUES ($1, $2, $3)
+       RETURNING id, group_id, book_id, passage_id,
+                 start_offset, end_offset,
+                 created_by, created_at`,
+      [groupId, book_id, req.session.userId]
+    );
+
+    const comment = await client.query(
+      `INSERT INTO comments (
+         thread_id,
+         user_id,
+         body
+       )
+       VALUES ($1, $2, $3)
+       RETURNING id, thread_id, user_id,
+                 body, created_at`,
+      [
+        thread.rows[0].id,
+        req.session.userId,
+        body
+      ]
+    );
+
+    await client.query("COMMIT");
+
+    broadcast(req, groupId, "thread:new", {
+      thread: thread.rows[0],
+    });
+
+    return res.status(201).json({
+      thread: thread.rows[0],
+      comment: comment.rows[0],
+    });
+  } catch (error) {
+    if (client) {
+      await client.query("ROLLBACK").catch(() => {});
+    }
+
+    console.error("Create discussion error:", error);
+
+    return res.status(500).json({
+      error: "Unable to create discussion",
+    });
+  } finally {
+    if (client) client.release();
+  }
+});
+
 // Comments on one thread 
 router.get("/threads/:threadId/comments", guard, async (req, res) => {
   const groupId = Number(req.params.groupId);
