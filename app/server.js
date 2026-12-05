@@ -143,6 +143,10 @@ app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
+app.get("/groups", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "groups.html"));
+});
+
 app.get(["/read/:id", "/read/:id/:section"], (req, res) => {
   res.sendFile(path.join(__dirname, "public", "reader.html"));
 });
