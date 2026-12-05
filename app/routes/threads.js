@@ -50,7 +50,7 @@ router.post("/threads", guard, async (req, res) => {
   try {
     // passage must belong to this group's book and also need its length
     const passage = await client.query(
-      `SELECT p.body
+      `SELECT p.body, p.book_id
        FROM passages p
        JOIN groups g ON g.book_id = p.book_id
        WHERE p.id = $1 AND g.id = $2`,
@@ -66,10 +66,25 @@ router.post("/threads", guard, async (req, res) => {
 
     await client.query("BEGIN");
     const thread = await client.query(
-      `INSERT INTO threads (group_id, passage_id, start_offset, end_offset, created_by)
-       VALUES ($1, $2, $3, $4, $5)
-       RETURNING id, group_id, passage_id, start_offset, end_offset, created_by, created_at`,
-      [groupId, passage_id, start_offset, end_offset, req.session.userId]
+      `INSERT INTO threads (
+         group_id,
+         book_id,
+         passage_id,
+         start_offset,
+         end_offset,
+         created_by
+       )
+       VALUES ($1, $2, $3, $4, $5, $6)
+       RETURNING id, group_id, book_id, passage_id,
+                 start_offset, end_offset, created_by, created_at`,
+      [
+        groupId,
+        passage.rows[0].book_id,
+        passage_id,
+        start_offset,
+        end_offset,
+        req.session.userId
+      ]
     );
     const comment = await client.query(
       `INSERT INTO comments (thread_id, user_id, body)
