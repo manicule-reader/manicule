@@ -186,3 +186,69 @@ button, input, textarea, select {
   width: 100%;
   box-sizing: border-box;
 }
+
+.settings-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+}
+
+.settings-container {
+  max-width: 38em;
+  margin: 2em auto;
+}
+
+.settings-section {
+  border-top: 1px solid var(--border);
+  padding: 1em 0;
+  margin-top: 1em;
+}
+
+.invite-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+}
+
+.invite-row input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+}
+
+.invite-row button {
+  margin: 0;
+}
+
+#member-list {
+  list-style: none;
+  padding: 0;
+}
+
+#member-list li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.member-role {
+  color: var(--text-muted);
+}
+
+.current-book-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1em;
+}
+
+#settings-error {
+  color: #a12622;
+}
+
+#copy-status {
+  color: var(--text-muted);
+  font-size: 0.9em;
+}

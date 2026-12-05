@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Group Settings - Manicule</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
+  <link rel="stylesheet" href="/manicule.css">
+</head>
+<body>
+  <header class="settings-header">
+    <h1>Manicule</h1>
+    <a href="/groups">My Groups</a>
+  </header>
+
+  <main class="settings-container">
+    <h2>Group settings</h2>
+
+    <p id="settings-error" role="alert"></p>
+    <p id="settings-loading">Loading group settings...</p>
+
+    <div id="settings-content" hidden>
+      <h3 id="group-name"></h3>
+
+      <section class="settings-section">
+        <h3>Invite members</h3>
+
+        <div class="invite-row">
+          <input id="invite-link" aria-label="Invitation link" readonly>
+          <button id="copy-invite" type="button">Copy</button>
+        </div>
+
+        <p id="copy-status" role="status"></p>
+      </section>
+
+      <section class="settings-section">
+        <h3 id="members-heading">Members</h3>
+        <ul id="member-list"></ul>
+      </section>
+
+      <section class="settings-section">
+        <h3>Current text</h3>
+
+        <div class="current-book-row">
+          <div>
+            <strong id="book-title"></strong>
+            <p id="book-author"></p>
+          </div>
+          <button id="change-text" type="button" hidden disabled>
+            Change text
+          </button>
+        </div>
+      </section>
+
+      <p><a id="back-reader">Back to reader</a></p>
+    </div>
+  </main>
+
+  <script src="/settings.js"></script>
+</body>
+</html>
