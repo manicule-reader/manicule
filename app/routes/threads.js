@@ -109,7 +109,10 @@ router.get("/sections/:seq/threads", guard, async (req, res) => {
        FROM threads t
        JOIN passages p ON p.id = t.passage_id
        JOIN sections s ON s.id = p.section_id
-       WHERE t.group_id = $1 AND s.seq = $2
+       JOIN groups g ON g.id = t.group_id
+       WHERE t.group_id = $1
+         AND s.seq = $2
+         AND p.book_id = g.book_id
        ORDER BY p.seq, t.start_offset`,
       [groupId, seq]
     );
