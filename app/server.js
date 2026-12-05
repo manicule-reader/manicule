@@ -42,7 +42,6 @@ app.use("/api/texts", textRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
-
 // Insert cap on books on homepage
 const BOOKS_DEFAULT_LIMIT = 10;
 const BOOKS_MAX_LIMIT = 50;
@@ -141,6 +140,10 @@ app.get("/api/books/:id/sections/:seq", async (req, res) => {
 
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
+});
+
+app.get("/join/:code", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "join.html"));
 });
 
 app.get("/groups", (req, res) => {

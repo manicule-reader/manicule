@@ -59,7 +59,6 @@ function checkSections(sections) {
   if (sections.length === 0) {
     throw new UnsupportedFormatError('no sections found');
   }
-  
   const total = sections.reduce((n, s) => n + s.passages.length, 0);
 
   //front matter should be a small slice of the book, not most of it

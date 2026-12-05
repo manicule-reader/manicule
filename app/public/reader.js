@@ -415,12 +415,9 @@ function connectLive() {
     if (list.querySelector(`[data-cid="${c.id}"]`)) return;
     list.append(commentEl(c));
   });
-
   socket.on("thread:new", ({ thread }) => {
-  if (bodyEls.has(thread.passage_id)) addThread(thread); 
+    if (bodyEls.has(thread.passage_id)) addThread(thread);
   });
-
-
   return socket;
 }
 
