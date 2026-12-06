@@ -44,6 +44,24 @@ DATABASE_URL=postgresql://postgres:YOURPASSWORD@localhost:5432/manicule
 ```
  
 If `psql` or `createdb` isn't recognized, they're in `C:\Program Files\PostgreSQL\17\bin`.
+
+### Existing database migration
+
+If your database was created before whole-book discussions
+were introduced, apply the following migration:
+
+```bash
+psql "YOUR_DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/migrations/001_general_discussion.sql
+```
+
+Use the same database URL as your `.env`.
+
+This migration adds book IDs to existing threads and allows
+whole-book discussions without passage offsets. Existing
+threads and comments are preserved.
+
+Fresh installations using the latest schema.sql do not
+require this migration.
  
 ### Tables and sample data
  
@@ -52,12 +70,18 @@ psql "postgresql://localhost:5432/manicule" -f app/db/schema.sql
 psql "postgresql://localhost:5432/manicule" -f app/db/sample.sql
 ```
  
-Use the same URL as your `.env`. Both files are safe to rerun. `sample.sql` wipes book data and reloads it.
+Use the same URL as your `.env`. `schema.sql` can be rerun
+to create missing tables, but it does not update existing
+table definitions.
+
+`sample.sql` resets book data and associated groups,
+memberships, threads, and comments. Only run it when
+initializing or resetting a local development database.
 
 The sample data includes two development accounts:
 
-- `sampleuser1` / `password123`
-- `sampleuser2` / `password123`
+- `sample1@example.com` / `password123` (sampleuser1)
+- `sample2@example.com` / `password123` (sampleuser2)
 
 These accounts are for local development and testing only.
  
@@ -99,13 +123,16 @@ curl http://localhost:3000/api/texts/[id]
 where [id] is the Gutenberg ID of the text you wish to download. The catalog holds the list of these for reference.
 
 If all of those worked properly, the text should be downloaded to your local DB, and you will be able to view it from the reader.
+
 ## Testing
 
-The group access-control integration tests verify authentication,
-group membership, thread isolation, comment permissions, and
-invalid ID handling.
+The integration tests verify authentication, group membership,
+thread isolation, comment permissions, general discussion
+creation and retrieval, and invalid input handling.
 
 Use a local development database with the sample data loaded.
+For existing databases, apply any required migrations first.
+
 Start the server with:
 
 ```bash
@@ -119,4 +146,11 @@ npm test
 ```
 
 The tests create temporary groups and threads and remove them
-after execution. Do not run these tests against production.
+after execution.
+
+The running server and test script must use the same local
+database. Do not run these tests against production.
+
+For existing deployments, coordinate the migration with the
+updated server deployment because thread creation now requires
+a book ID.
