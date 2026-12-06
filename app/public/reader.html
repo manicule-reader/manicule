@@ -28,9 +28,14 @@
     <p id="author"></p>
   </header>
 
-  <h2 id="section-title"></h2>
-  <main id="text"></main>
-  <nav class="chapter-nav"></nav>
+  <div class="reader-layout">
+    <div class="reader-text-column">
+      <h2 id="section-title"></h2>
+      <main id="text"></main>
+      <nav class="chapter-nav"></nav>
+    </div>
+    <div id="reader-thread-column"></div>
+  </div>
 
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/reader.js"></script>
