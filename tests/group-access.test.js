@@ -380,7 +380,7 @@ test("General discussions exclude passage threads", async () => {
   );
 });
 
-test("General discussions reject an incorrect book", async () => {
+test("General discussions reject invalid book IDs", async () => {
   const response = await request(
     `/api/groups/${groupA.id}/discussions`,
     "POST",
@@ -388,6 +388,34 @@ test("General discussions reject an incorrect book", async () => {
     {
       book_id: 0,
       body: "Invalid book discussion",
+    }
+  );
+
+  assert.equal(response.status, 400);
+});
+
+test("General discussions reject empty comments", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions`,
+    "POST",
+    user1Cookie,
+    {
+      book_id: groupA.book_id,
+      body: "   ",
+    }
+  );
+
+  assert.equal(response.status, 400);
+});
+
+test("General discussions reject empty comments", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions`,
+    "POST",
+    user1Cookie,
+    {
+      book_id: groupA.book_id,
+      body: "   ",
     }
   );
 
