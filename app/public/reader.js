@@ -614,6 +614,15 @@ function closePanel() {
 function connectLive() {
   const socket = io();
 
+  socket.on("group:presence", ({ count }) => {
+    const onlineCount = $("#online-count");
+    onlineCount.textContent = `${count} online`;
+    onlineCount.hidden = false;
+  });
+  socket.on("disconnect", () => {
+    $("#online-count").hidden = true;
+  });
+
   socket.on("connect", () => {
     socket.emit("join-group", groupId, (res) => {
       if (res.ok) console.log("live: joined group", groupId);

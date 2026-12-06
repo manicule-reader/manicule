@@ -416,3 +416,18 @@ body.reader-page {
     border: 1px solid var(--border);
   }
 }
+
+#online-count:not([hidden]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  white-space: nowrap;
+}
+
+#online-count::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-radius: 50%;
+  background: #487b42;
+}
