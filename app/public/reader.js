@@ -22,6 +22,15 @@ function readerUrl(seq) {
 function setHeader(title, author) {
   $("#title").textContent = title;
   $("#author").textContent = author;
+
+  const bookLink = $("#breadcrumb-book");
+  bookLink.textContent = title;
+  bookLink.href = readerUrl(null);
+}
+
+function setSectionTitle(title) {
+  $("#section-title").textContent = title;
+  $("#breadcrumb-section").textContent = title;
 }
 
 // Show group navigation for authenticated group members
@@ -90,7 +99,7 @@ async function showContents() {
 
   setHeader(book.title, book.author);
   document.title = `${book.title} · Manicule`;
-  $("#section-title").textContent = "Contents";
+  setSectionTitle("Contents");
 
   const list = document.createElement("ol");
   for (const s of book.sections) {
@@ -182,7 +191,7 @@ async function showSection() {
 
   setHeader(data.book.title, data.book.author);
   document.title = `${data.section.title} · ${data.book.title} · Manicule`;
-  $("#section-title").textContent = data.section.title;
+  setSectionTitle(data.section.title);
 
   await loadThreads();
 
@@ -336,7 +345,9 @@ function selectionToOffsets(sel) {
 const panel = document.createElement("aside");
 panel.className = "thread-panel";
 panel.hidden = true;
-document.body.append(panel);
+panel.setAttribute("aria-label", "Discussion threads");
+
+$("#reader-thread-column").append(panel);
 
 const openLists = new Map();
 let discussionList = null;
@@ -602,6 +613,15 @@ function closePanel() {
 
 function connectLive() {
   const socket = io();
+
+  socket.on("group:presence", ({ count }) => {
+    const onlineCount = $("#online-count");
+    onlineCount.textContent = `${count} online`;
+    onlineCount.hidden = false;
+  });
+  socket.on("disconnect", () => {
+    $("#online-count").hidden = true;
+  });
 
   socket.on("connect", () => {
     socket.emit("join-group", groupId, (res) => {
