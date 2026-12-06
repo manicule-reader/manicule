@@ -103,3 +103,6 @@ ALTER TABLE groups ALTER COLUMN owner_id DROP NOT NULL;
 CREATE UNIQUE INDEX IF NOT EXISTS one_public_group_per_book
     ON groups (book_id) WHERE is_public;
 
+-- Private texts: uploaded by a user
+ALTER TABLE books ADD COLUMN IF NOT EXISTS uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+ALTER TABLE books ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT false;
