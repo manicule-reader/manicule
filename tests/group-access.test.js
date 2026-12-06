@@ -407,17 +407,3 @@ test("General discussions reject empty comments", async () => {
 
   assert.equal(response.status, 400);
 });
-
-test("General discussions reject empty comments", async () => {
-  const response = await request(
-    `/api/groups/${groupA.id}/discussions`,
-    "POST",
-    user1Cookie,
-    {
-      book_id: groupA.book_id,
-      body: "   ",
-    }
-  );
-
-  assert.equal(response.status, 400);
-});
