@@ -316,3 +316,80 @@ test("Malformed thread IDs return 400", async () => {
     assert.equal(response.status, 400);
   }
 });
+
+test("Members can create whole-book discussions", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions`,
+    "POST",
+    user1Cookie,
+    {
+      book_id: groupA.book_id,
+      body: "General discussion integration test",
+    }
+  );
+
+  assert.equal(response.status, 201);
+
+  const data = await response.json();
+
+  assert.equal(data.thread.book_id, groupA.book_id);
+  assert.equal(data.thread.passage_id, null);
+  assert.equal(data.thread.start_offset, null);
+  assert.equal(data.thread.end_offset, null);
+});
+
+test("Non-members cannot list general discussions", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions?book_id=${groupA.book_id}`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Non-members cannot create general discussions", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions`,
+    "POST",
+    user2Cookie,
+    {
+      book_id: groupA.book_id,
+      body: "Unauthorized discussion",
+    }
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("General discussions exclude passage threads", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions?book_id=${groupA.book_id}`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+
+  assert.ok(data.threads.length > 0);
+
+  assert.ok(
+    !data.threads.some(thread => thread.id === threadA.id)
+  );
+});
+
+test("General discussions reject an incorrect book", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/discussions`,
+    "POST",
+    user1Cookie,
+    {
+      book_id: 0,
+      body: "Invalid book discussion",
+    }
+  );
+
+  assert.equal(response.status, 400);
+});
