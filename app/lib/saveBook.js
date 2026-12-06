@@ -48,6 +48,12 @@ async function saveBook({ gutenbergId, title, author, sections }) {
       [bookId, sectionIds, seqs, bodies]
     );
 
+    await client.query(
+      `INSERT INTO groups (name, book_id, invite_code, is_public)
+       VALUES ('Public discussion', $1, $2, true)`,
+      [bookId, `public-${bookId}`]
+    );
+
     await client.query('COMMIT');
     return bookId;
   } catch (err) {
