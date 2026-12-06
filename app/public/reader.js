@@ -345,7 +345,9 @@ function selectionToOffsets(sel) {
 const panel = document.createElement("aside");
 panel.className = "thread-panel";
 panel.hidden = true;
-document.body.append(panel);
+panel.setAttribute("aria-label", "Discussion threads");
+
+$("#reader-thread-column").append(panel);
 
 const openLists = new Map();
 let discussionList = null;
