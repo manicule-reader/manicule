@@ -169,6 +169,132 @@ router.post("/join/:code", requireAuth, async (req, res) => {
   }
 });
 
+// Retrieve group settings and member information
+router.get("/:groupId/settings", requireAuth, requireGroupMember, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+
+  try {
+    const groupResult = await pool.query(
+      `SELECT
+         g.id,
+         g.name,
+         g.book_id,
+         g.invite_code,
+         g.owner_id,
+         b.title AS book_title,
+         b.author AS book_author
+       FROM groups g
+       JOIN books b ON b.id = g.book_id
+       WHERE g.id = $1`,
+      [groupId]
+    );
+
+    if (groupResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Group not found",
+      });
+    }
+
+    const group = groupResult.rows[0];
+
+    const membersResult = await pool.query(
+      `SELECT
+         u.id,
+         u.username,
+         (u.id = g.owner_id) AS is_owner
+       FROM group_members gm
+       JOIN users u ON u.id = gm.user_id
+       JOIN groups g ON g.id = gm.group_id
+       WHERE gm.group_id = $1
+       ORDER BY is_owner DESC, u.username`,
+      [groupId]
+    );
+
+    return res.json({
+      group,
+      members: membersResult.rows,
+      is_owner: group.owner_id === req.session.userId,
+    });
+  } catch (error) {
+    console.error("Group settings error:", error);
+
+    return res.status(500).json({
+      error: "Unable to load group settings",
+    });
+  }
+});
+
+// Change the group's current book (owner only)
+router.patch("/:groupId/book", requireAuth, requireGroupMember, async (req, res) => {
+  const groupId = Number(req.params.groupId);
+  const { book_id } = req.body;
+
+  if (
+    !Number.isInteger(book_id) ||
+    book_id <= 0 ||
+    book_id > 2147483647
+  ) {
+    return res.status(400).json({
+      error: "Valid book ID is required",
+    });
+  }
+
+  try {
+    const groupResult = await pool.query(
+      "SELECT owner_id FROM groups WHERE id = $1",
+      [groupId]
+    );
+
+    if (groupResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Group not found",
+      });
+    }
+
+    if (groupResult.rows[0].owner_id !== req.session.userId) {
+      return res.status(403).json({
+        error: "Only the group owner can change the text",
+      });
+    }
+
+    const bookResult = await pool.query(
+      "SELECT id FROM books WHERE id = $1",
+      [book_id]
+    );
+
+    if (bookResult.rows.length === 0) {
+      return res.status(404).json({
+        error: "Book not found",
+      });
+    }
+
+    const result = await pool.query(
+      `UPDATE groups
+       SET book_id = $1
+       WHERE id = $2 AND owner_id = $3
+       RETURNING id, name, book_id, owner_id`,
+      [book_id, groupId, req.session.userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(403).json({
+        error: "Unable to change the group's text",
+      });
+    }
+
+    return res.json({
+      message: "Group text updated",
+      group: result.rows[0],
+    });
+  } catch (error) {
+    console.error("Change group book error:", error);
+
+    return res.status(500).json({
+      error: "Unable to change group text",
+    });
+  }
+});
+
 router.get("/:groupId", requireAuth, requireGroupMember, async (req, res) => {
     try {
         const result = await pool.query(
