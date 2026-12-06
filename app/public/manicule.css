@@ -282,3 +282,27 @@ button, input, textarea, select {
 #change-book-status {
   color: var(--text-muted);
 }
+
+#discussion-link {
+  display: inline-block;
+  margin-bottom: 1em;
+  font-weight: bold;
+}
+
+.discussion-list {
+  margin-bottom: 1em;
+}
+
+.discussion-item {
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.discussion-item button {
+  font-size: 0.85em;
+}
+
+.thread-panel textarea {
+  width: 100%;
+  box-sizing: border-box;
+}

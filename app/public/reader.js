@@ -51,6 +51,22 @@ async function loadGroupHeader() {
     groupLink.title = "Open group settings";
 
     $("#reader-group-header").hidden = false;
+    if (!sectionSeq) {
+      const discussionLink = document.createElement("a");
+
+      discussionLink.href = "#discussion";
+      discussionLink.textContent = "Discussion";
+      discussionLink.id = "discussion-link";
+
+      discussionLink.addEventListener("click", (event) => {
+        event.preventDefault();
+        openDiscussionPanel();
+      });
+
+      $("#text").prepend(discussionLink);
+
+      connectLive();
+    }
   } catch (error) {
     console.error("Unable to load group header:", error);
   }
@@ -323,6 +339,7 @@ panel.hidden = true;
 document.body.append(panel);
 
 const openLists = new Map();
+let discussionList = null;
 
 function commentEl(c) {
   const item = document.createElement("div");
@@ -394,12 +411,172 @@ function replyForm(threadId, list) {
   return form;
 }
 
-function openPanel(threadIds) {
+async function loadDiscussions(container) {
+  container.textContent = "Loading discussions...";
+
+  try {
+    const res = await fetch(
+      `/api/groups/${groupId}/discussions?book_id=${encodeURIComponent(bookId)}`
+    );
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      container.textContent =
+        data.error || "Unable to load discussions";
+      return;
+    }
+
+    container.replaceChildren();
+
+    if (data.threads.length === 0) {
+      container.textContent = "No discussions yet.";
+      return;
+    }
+
+    for (const thread of data.threads) {
+      const item = document.createElement("section");
+      item.className = "discussion-item";
+
+      item.append(commentEl({
+        id: thread.id,
+        username: thread.username,
+        body: thread.body,
+        created_at: thread.created_at,
+      }));
+
+      const viewButton = document.createElement("button");
+
+      viewButton.type = "button";
+      viewButton.textContent =
+        `View thread (${thread.comment_count} comments)`;
+
+      viewButton.addEventListener("click", () => {
+        openPanel([thread.id], true);
+      });
+
+      item.append(viewButton);
+      container.append(item);
+    }
+  } catch (error) {
+    console.error("Discussion loading error:", error);
+    container.textContent = "Unable to reach the server";
+  }
+}
+
+function discussionForm(list) {
+  const form = document.createElement("form");
+
+  const heading = document.createElement("h3");
+  heading.textContent = "Start a discussion";
+
+  const box = document.createElement("textarea");
+  box.rows = 3;
+  box.placeholder = "What would you like to discuss?";
+  box.required = true;
+  box.maxLength = 5000;
+  box.setAttribute("aria-label", "Discussion message");
+
+  const send = document.createElement("button");
+  send.type = "submit";
+  send.textContent = "Post discussion";
+
+  const errorMessage = document.createElement("p");
+  errorMessage.className = "hl-error";
+  errorMessage.setAttribute("role", "alert");
+
+  form.append(heading, box, send, errorMessage);
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    send.disabled = true;
+    errorMessage.textContent = "";
+
+    try {
+      const res = await fetch(
+        `/api/groups/${groupId}/discussions`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            book_id: Number(bookId),
+            body: box.value,
+          }),
+        }
+      );
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        errorMessage.textContent =
+          data.error || "Unable to create discussion";
+        return;
+      }
+
+      box.value = "";
+
+      if (discussionList === list) {
+        openPanel([data.thread.id], true);
+      }
+    } catch (error) {
+      console.error("Discussion creation error:", error);
+      errorMessage.textContent = "Unable to reach the server";
+    } finally {
+      send.disabled = false;
+    }
+  });
+
+  return form;
+}
+
+function openDiscussionPanel() {
+  openLists.clear();
+
+  const close = document.createElement("button");
+  close.type = "button";
+  close.textContent = "Close";
+  close.addEventListener("click", closePanel);
+
+  const heading = document.createElement("h2");
+  heading.textContent = "General discussion";
+
+  const list = document.createElement("div");
+  list.className = "discussion-list";
+
+  discussionList = list;
+
+  panel.replaceChildren(
+    close,
+    heading,
+    list,
+    discussionForm(list)
+  );
+
+  panel.hidden = false;
+
+  loadDiscussions(list);
+}
+
+function openPanel(threadIds, isGeneral = false) {
+  discussionList = null;
   openLists.clear();
   const close = document.createElement("button");
   close.textContent = "Close";
   close.addEventListener("click", closePanel);
   panel.replaceChildren(close);
+
+  if (isGeneral) {
+    const back = document.createElement("button");
+
+    back.type = "button";
+    back.textContent = "Back to discussions";
+    back.addEventListener("click", openDiscussionPanel);
+
+    panel.append(back);
+  }
 
   // one block per thread (more than one when highlights overlap)
   for (const id of threadIds) {
@@ -415,6 +592,7 @@ function openPanel(threadIds) {
 }
 
 function closePanel() {
+  discussionList = null;
   openLists.clear();
   panel.hidden = true;
   panel.replaceChildren();
@@ -444,7 +622,20 @@ function connectLive() {
     list.append(commentEl(c));
   });
   socket.on("thread:new", ({ thread }) => {
-    if (bodyEls.has(thread.passage_id)) addThread(thread);
+    if (thread.passage_id === null) {
+      if (
+        Number(thread.book_id) === Number(bookId) &&
+        discussionList
+      ) {
+        loadDiscussions(discussionList);
+      }
+
+      return;
+    }
+
+    if (bodyEls.has(thread.passage_id)) {
+      addThread(thread);
+    }
   });
   return socket;
 }
