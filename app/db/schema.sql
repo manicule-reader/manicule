@@ -12,6 +12,14 @@ CREATE TABLE IF NOT EXISTS session (
     expire TIMESTAMP(6) NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS catalog (
+    gutenberg_id INTEGER UNIQUE PRIMARY KEY,
+    title TEXT NOT NULL,
+    author TEXT,
+    language TEXT,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE TABLE IF NOT EXISTS books (
     id SERIAL PRIMARY KEY,
     gutenberg_id INTEGER UNIQUE,
@@ -54,12 +62,28 @@ CREATE TABLE IF NOT EXISTS group_members (
 CREATE TABLE IF NOT EXISTS threads (
     id SERIAL PRIMARY KEY,
     group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
-    passage_id INTEGER NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
-    start_offset INTEGER NOT NULL,
-    end_offset INTEGER NOT NULL,
+    book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    passage_id INTEGER REFERENCES passages(id) ON DELETE CASCADE,
+    start_offset INTEGER,
+    end_offset INTEGER,
     created_by INTEGER REFERENCES users(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CHECK (start_offset >= 0 AND end_offset > start_offset)
+
+    CONSTRAINT threads_anchor_check CHECK (
+        (
+            passage_id IS NULL
+            AND start_offset IS NULL
+            AND end_offset IS NULL
+        )
+        OR
+        (
+            passage_id IS NOT NULL
+            AND start_offset IS NOT NULL
+            AND end_offset IS NOT NULL
+            AND start_offset >= 0
+            AND end_offset > start_offset
+        )
+    )
 );
 
 CREATE TABLE IF NOT EXISTS comments (

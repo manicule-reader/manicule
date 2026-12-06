@@ -5,17 +5,18 @@ const pool = require("./db/pool");
 const path = require("path");
 const express = require("express");
 const authRoutes = require("./routes/auth");
+const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
 const parseId = require("./utils/parseId");
-
+const http = require("http");
+const setupLive = require("./live");
 const app = express();
 
 // trust render
 app.set("trust proxy", 1);
 
-app.use(
-  session({
+const sessionMiddleware = session({
     store: new pgSession({
       pool: pool,
       tableName: "session",
@@ -29,19 +30,28 @@ app.use(
       secure: process.env.NODE_ENV === "production",
       maxAge: 1000 * 60 * 60 * 24 * 7,
     },
-  })
-);
+  });
+
+app.use(sessionMiddleware);
 
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/auth", authRoutes);
+app.use("/api/texts", textRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
+// Insert cap on books on homepage
+const BOOKS_DEFAULT_LIMIT = 10;
+const BOOKS_MAX_LIMIT = 50;
 
-// All books for the home page
 app.get("/api/books", async (req, res) => {
+  const limit = Math.min(
+    parseId(req.query.limit ?? "") || BOOKS_DEFAULT_LIMIT,
+    BOOKS_MAX_LIMIT
+  );
+  const offset = parseId(req.query.offset ?? "") ?? 0;
   try {
     const result = await pool.query(
       `SELECT b.id, b.title, b.author,
@@ -51,9 +61,12 @@ app.get("/api/books", async (req, res) => {
               (SELECT g.id FROM groups g
                  WHERE g.book_id = b.id AND g.is_public) AS public_group_id
        FROM books b
-       ORDER BY b.title`
+       ORDER BY b.title, b.id
+       LIMIT $1 OFFSET $2`,
+      [limit, offset]
     );
-    res.json({ books: result.rows });
+    const total = await pool.query("SELECT count(*)::int AS n FROM books");
+    res.json({ books: result.rows, total: total.rows[0].n });
   } catch (error) {
     console.error("Book list error:", error);
     res.status(500).json({ error: "Unable to load books" });
@@ -132,13 +145,30 @@ app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
 });
 
+app.get("/join/:code", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "join.html"));
+});
+
+app.get("/groups", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "groups.html"));
+});
+
+app.get("/groups/:groupId/settings", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "settings.html"));
+});
+
 app.get(["/read/:id", "/read/:id/:section"], (req, res) => {
   res.sendFile(path.join(__dirname, "public", "reader.html"));
 });
 
-
 const port = process.env.PORT || 3000;
 
-app.listen(port, () => {
+// socket.io needs the raw http server, not just the express app
+const server = http.createServer(app);
+const io = setupLive(server, sessionMiddleware);
+// routes reach it with req.app.get("io")
+app.set("io", io);
+
+server.listen(port, () => {
   console.log(`Listening at: http://localhost:${port}`);
 });

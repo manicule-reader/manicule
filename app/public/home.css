@@ -42,6 +42,18 @@
 .texts-table .num { text-align: right; }
 .texts-table .author { font-style: italic; color: var(--text-muted); }
 
+.more-link {
+  margin-top: 0.75em;
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: var(--links);
+  cursor: pointer;
+}
+.more-link:hover { text-decoration: underline; }
+.more-link:disabled { color: var(--text-muted); cursor: default; }
+
 .discussion-list { list-style: none; padding: 0; margin: 0; }
 .discussion-list li {
   padding: 0.75em 0;
