@@ -160,6 +160,10 @@ app.get("/groups/:groupId/settings", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "settings.html"));
 });
 
+app.get("/upload", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "upload.html"));
+});
+
 app.get(["/read/:id", "/read/:id/:section"], (req, res) => {
   res.sendFile(path.join(__dirname, "public", "reader.html"));
 });

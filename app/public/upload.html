@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Upload a text - Manicule</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
+  <link rel="stylesheet" href="/manicule.css">
+</head>
+<body>
+  <header class="groups-header">
+    <h1><a href="/groups">Manicule</a></h1>
+  </header>
+
+  <main>
+    <h2>Upload a private text</h2>
+    <p>Only people you invite to its group can read it.</p>
+
+    <form id="upload-form">
+      <label for="upload-file">Text file (.txt)</label>
+      <input id="upload-file" type="file" accept=".txt,text/plain" required>
+
+      <label for="upload-title">Title</label>
+      <input id="upload-title" type="text" maxlength="200" required>
+
+      <label for="upload-author">Author (optional)</label>
+      <input id="upload-author" type="text" maxlength="200">
+
+      <label for="upload-group">Group name (defaults to the title)</label>
+      <input id="upload-group" type="text" maxlength="100">
+
+      <button id="upload-submit" type="submit">Upload</button>
+    </form>
+
+    <p id="upload-error" role="alert"></p>
+  </main>
+
+  <script src="/upload.js"></script>
+</body>
+</html>
