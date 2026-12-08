@@ -1,6 +1,6 @@
 const { fetchFromMirror } = require("../lib/mirror");
 const { splitSections } = require("../lib/splitSections");
-const { saveBook } = require("../lib/saveBook");
+const { saveBook, saveUpload } = require("../lib/saveBook");
 const { getCatalogEntry } = require("../lib/catalog");
 const pool = require("../db/pool");
 
@@ -52,6 +52,22 @@ async function importText(id) {
   return id;
 }
 
+//turns a user's uploaded .txt into a private book with its own group
+//returns { bookId, groupId, inviteCode }
+async function importUpload({ text, title, author, groupName, userId }) {
+  const sections = splitSections(text);
+
+  //no headings were found, so the whole upload is one section named after the text
+  if (sections.length === 1 && sections[0].title === 'Front Matter') {
+    sections[0].title = title;
+  }
+
+  checkSections(sections);
+
+  return saveUpload({ title, author, sections, userId, groupName });
+}
+
+
 //thrown when a book's layout isn't something the splitter handles yet
 class UnsupportedFormatError extends Error {}
 
@@ -67,4 +83,4 @@ function checkSections(sections) {
   }
 }
 
-module.exports = { getText, importText, UnsupportedFormatError};
+module.exports = { getText, importText, importUpload, UnsupportedFormatError };

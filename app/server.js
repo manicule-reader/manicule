@@ -8,6 +8,7 @@ const authRoutes = require("./routes/auth");
 const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
+const uploadRoutes = require("./routes/uploads");
 const parseId = require("./utils/parseId");
 const http = require("http");
 const setupLive = require("./live");
@@ -33,7 +34,7 @@ const sessionMiddleware = session({
   });
 
 app.use(sessionMiddleware);
-
+app.use("/api/uploads", uploadRoutes);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
