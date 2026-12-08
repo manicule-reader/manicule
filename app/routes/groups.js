@@ -29,15 +29,23 @@ router.post("/", requireAuth, async (req, res) => {
     });
   }
 
-  try {
+    try {
     const bookResult = await pool.query(
-      "SELECT id FROM books WHERE id = $1",
+      "SELECT id, is_private, uploaded_by FROM books WHERE id = $1",
       [book_id]
     );
 
     if (bookResult.rows.length === 0) {
       return res.status(404).json({
         error: "Book not found",
+      });
+    }
+
+    //only the uploader can start new groups on a private text
+    const book = bookResult.rows[0];
+    if (book.is_private && book.uploaded_by !== req.session.userId) {
+      return res.status(403).json({
+        error: "This text is private",
       });
     }
   } catch (error) {
@@ -257,14 +265,20 @@ router.patch("/:groupId/book", requireAuth, requireGroupMember, async (req, res)
       });
     }
 
-    const bookResult = await pool.query(
-      "SELECT id FROM books WHERE id = $1",
+      const bookResult = await pool.query(
+      "SELECT id, is_private, uploaded_by FROM books WHERE id = $1",
       [book_id]
     );
 
     if (bookResult.rows.length === 0) {
       return res.status(404).json({
         error: "Book not found",
+      });
+    }
+    const book = bookResult.rows[0];
+    if (book.is_private && book.uploaded_by !== req.session.userId) {
+      return res.status(403).json({
+        error: "This text is private",
       });
     }
 
