@@ -1,19 +1,42 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
   <link rel="stylesheet" href="/manicule.css">
   <title>Manicule</title>
 </head>
-<body>
-  <header>
+<body class="reader-page">
+  <header class="reader-header">
+    <div id="reader-group-header" hidden>
+      <a href="/groups">My Groups</a>
+
+      <div class="reader-group-info">
+        <a id="reader-group-name"></a>
+        <span id="online-count" hidden></span>
+      </div>
+    </div>
+
+    <nav class="reader-breadcrumb" aria-label="Breadcrumb">
+      <a id="breadcrumb-book"></a>
+      <span aria-hidden="true">›</span>
+      <span id="breadcrumb-section" aria-current="page"></span>
+    </nav>
+
     <h1 id="title"></h1>
     <p id="author"></p>
   </header>
-  <h2 id="section-title"></h2>
-  <main id="text"></main>
-  <nav class="chapter-nav"></nav>
+
+  <div class="reader-layout">
+    <div class="reader-text-column">
+      <h2 id="section-title"></h2>
+      <main id="text"></main>
+      <nav class="chapter-nav"></nav>
+    </div>
+    <div id="reader-thread-column"></div>
+  </div>
+
   <script src="/socket.io/socket.io.js"></script>
   <script type="module" src="/reader.js"></script>
 </body>

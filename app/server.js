@@ -8,7 +8,9 @@ const authRoutes = require("./routes/auth");
 const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
+const uploadRoutes = require("./routes/uploads");
 const parseId = require("./utils/parseId");
+const requireBookAccess = require("./middleware/bookAccess");
 const http = require("http");
 const setupLive = require("./live");
 const app = express();
@@ -33,7 +35,7 @@ const sessionMiddleware = session({
   });
 
 app.use(sessionMiddleware);
-
+app.use("/api/uploads", uploadRoutes);
 app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
@@ -41,7 +43,6 @@ app.use("/api/auth", authRoutes);
 app.use("/api/texts", textRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
-
 
 // Insert cap on books on homepage
 const BOOKS_DEFAULT_LIMIT = 10;
@@ -57,13 +58,17 @@ app.get("/api/books", async (req, res) => {
     const result = await pool.query(
       `SELECT b.id, b.title, b.author,
               (SELECT count(*) FROM sections s WHERE s.book_id = b.id)::int AS chapters,
-              (SELECT count(*) FROM groups g WHERE g.book_id = b.id)::int AS groups
+              (SELECT count(*) FROM groups g
+                 WHERE g.book_id = b.id AND NOT g.is_public)::int AS groups,
+              (SELECT g.id FROM groups g
+                 WHERE g.book_id = b.id AND g.is_public) AS public_group_id
        FROM books b
+       WHERE NOT b.is_private
        ORDER BY b.title, b.id
        LIMIT $1 OFFSET $2`,
       [limit, offset]
     );
-    const total = await pool.query("SELECT count(*)::int AS n FROM books");
+    const total = await pool.query("SELECT count(*)::int AS n FROM books WHERE NOT is_private");
     res.json({ books: result.rows, total: total.rows[0].n });
   } catch (error) {
     console.error("Book list error:", error);
@@ -72,7 +77,7 @@ app.get("/api/books", async (req, res) => {
 });
 
 // Book info + table of contents
-app.get("/api/books/:id", async (req, res) => {
+app.get("/api/books/:id", requireBookAccess, async (req, res) => {
   const id = parseId(req.params.id);
   if (id === null) {
     return res.status(400).json({ error: "Invalid book" });
@@ -97,7 +102,7 @@ app.get("/api/books/:id", async (req, res) => {
 });
 
 // one sections passages + prev/next
-app.get("/api/books/:id/sections/:seq", async (req, res) => {
+app.get("/api/books/:id/sections/:seq", requireBookAccess, async (req, res) => {
   const id = parseId(req.params.id);
   const seq = parseId(req.params.seq);
   if (id === null || seq === null) {
@@ -141,6 +146,22 @@ app.get("/api/books/:id/sections/:seq", async (req, res) => {
 
 app.get("/login", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "auth.html"));
+});
+
+app.get("/join/:code", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "join.html"));
+});
+
+app.get("/groups", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "groups.html"));
+});
+
+app.get("/groups/:groupId/settings", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "settings.html"));
+});
+
+app.get("/upload", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "upload.html"));
 });
 
 app.get(["/read/:id", "/read/:id/:section"], (req, res) => {

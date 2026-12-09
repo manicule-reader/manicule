@@ -69,11 +69,20 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    if (next && next.startsWith("/") && !next.startsWith("//")) {
-      window.location.href = next;
-    } else {
-      window.location.href = "/groups";
+    let destination = "/groups";
+
+    if (next && next.startsWith("/")) {
+      try {
+        const target = new URL(next, window.location.origin);
+
+        if (target.origin === window.location.origin) {
+          destination = target.href;
+        }
+      } catch {
+      }
     }
+
+window.location.href = destination;
   } catch (error) {
     console.error("Authentication error:", error);
     errorMessage.textContent = "Unable to connect to the server";

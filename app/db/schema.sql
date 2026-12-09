@@ -24,7 +24,9 @@ CREATE TABLE IF NOT EXISTS books (
     id SERIAL PRIMARY KEY,
     gutenberg_id INTEGER UNIQUE,
     title TEXT NOT NULL,
-    author TEXT
+    author TEXT,
+    uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+    is_private BOOLEAN NOT NULL DEFAULT false
 );
 
 CREATE TABLE IF NOT EXISTS sections (
@@ -49,9 +51,15 @@ CREATE TABLE IF NOT EXISTS groups (
     name VARCHAR(100) NOT NULL,
     book_id INTEGER NOT NULL REFERENCES books(id),
     invite_code VARCHAR(64) UNIQUE NOT NULL,
-    owner_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    owner_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    is_public BOOLEAN NOT NULL DEFAULT false,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+
+-- one public discussion group per book
+CREATE UNIQUE INDEX IF NOT EXISTS one_public_group_per_book
+    ON groups (book_id) WHERE is_public;
 
 CREATE TABLE IF NOT EXISTS group_members (
     group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
@@ -62,12 +70,28 @@ CREATE TABLE IF NOT EXISTS group_members (
 CREATE TABLE IF NOT EXISTS threads (
     id SERIAL PRIMARY KEY,
     group_id INTEGER NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
-    passage_id INTEGER NOT NULL REFERENCES passages(id) ON DELETE CASCADE,
-    start_offset INTEGER NOT NULL,
-    end_offset INTEGER NOT NULL,
+    book_id INTEGER NOT NULL REFERENCES books(id) ON DELETE CASCADE,
+    passage_id INTEGER REFERENCES passages(id) ON DELETE CASCADE,
+    start_offset INTEGER,
+    end_offset INTEGER,
     created_by INTEGER REFERENCES users(id),
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    CHECK (start_offset >= 0 AND end_offset > start_offset)
+
+    CONSTRAINT threads_anchor_check CHECK (
+        (
+            passage_id IS NULL
+            AND start_offset IS NULL
+            AND end_offset IS NULL
+        )
+        OR
+        (
+            passage_id IS NOT NULL
+            AND start_offset IS NOT NULL
+            AND end_offset IS NOT NULL
+            AND start_offset >= 0
+            AND end_offset > start_offset
+        )
+    )
 );
 
 CREATE TABLE IF NOT EXISTS comments (
@@ -79,3 +103,14 @@ CREATE TABLE IF NOT EXISTS comments (
 );
 
 CREATE INDEX IF NOT EXISTS IDX_session_expire ON session (expire);
+
+-- -- Public discussion: one open group per book
+-- ALTER TABLE groups ADD COLUMN IF NOT EXISTS is_public BOOLEAN NOT NULL DEFAULT false;
+-- ALTER TABLE groups ALTER COLUMN owner_id DROP NOT NULL;
+-- ALTER TABLE groups ALTER COLUMN owner_id DROP NOT NULL;
+-- CREATE UNIQUE INDEX IF NOT EXISTS one_public_group_per_book
+--     ON groups (book_id) WHERE is_public;
+
+-- -- Private texts: uploaded by a user
+-- ALTER TABLE books ADD COLUMN IF NOT EXISTS uploaded_by INTEGER REFERENCES users(id) ON DELETE SET NULL;
+-- ALTER TABLE books ADD COLUMN IF NOT EXISTS is_private BOOLEAN NOT NULL DEFAULT false;
