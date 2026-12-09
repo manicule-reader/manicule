@@ -81,8 +81,10 @@ async function loadGroupHeader() {
   }
 }
 
-function notFound() {
-  $("#title").textContent = "Not found";
+function notFound(status) {
+  $("#title").textContent = status === 403
+    ? "This text is private. Ask its group for an invite link."
+    : "Not found";
 }
 
 function renderNav(data) {

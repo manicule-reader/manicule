@@ -47,4 +47,12 @@ router.post("/", requireAuth, express.json({ limit: MAX_UPLOAD }), async (req, r
   }
 });
 
+//answer in JSON here
+router.use((err, req, res, next) => {
+  if (err.type === "entity.too.large") {
+    return res.status(413).json({ error: "That file is too big (4 MB max)" });
+  }
+  next(err);
+});
+
 module.exports = router;
