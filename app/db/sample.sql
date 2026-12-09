@@ -61,4 +61,5 @@ WHERE g.invite_code = 'sample-pride-and-prejudice-group';
 INSERT INTO groups (name, book_id, invite_code, is_public)
 SELECT 'Public discussion', b.id, 'public-' || b.id, true
 FROM books b
+WHERE NOT b.is_private
 ON CONFLICT DO NOTHING;

@@ -154,3 +154,12 @@ database. Do not run these tests against production.
 For existing deployments, coordinate the migration with the
 updated server deployment because thread creation now requires
 a book ID.
+
+If your database was created before public discussion and private texts, also run:
+
+```bash
+psql "YOUR_DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/migrations/002_public_and_private_texts.sql
+```
+
+This adds the public/private columns and gives every existing book its
+public discussion group. It is safe to run more than once.
