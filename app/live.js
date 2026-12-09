@@ -47,8 +47,12 @@ function setupLive(server, sessionMiddleware) {
 
       try {
         const result = await pool.query(
-          `SELECT 1 FROM group_members
-           WHERE group_id = $1 AND user_id = $2`,
+          `SELECT 1
+           FROM groups g
+           LEFT JOIN group_members m
+             ON m.group_id = g.id AND m.user_id = $2
+           WHERE g.id = $1
+             AND (g.is_public OR m.user_id IS NOT NULL)`,
           [id, userId]
         );
 
