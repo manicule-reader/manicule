@@ -133,7 +133,8 @@ button, input, textarea, select {
   min-width: 10em;
 }
 
-#join-error {
+#join-error,
+#library-error {
   color: #a12622;
 }
 

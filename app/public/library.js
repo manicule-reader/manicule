@@ -26,6 +26,52 @@ async function showAccount() {
 const BOOKS_PAGE = 100;
 const allBooks = [];
 
+//set by "Create group" on My Groups; without it the page is just for browsing
+const groupName = new URLSearchParams(location.search).get("groupName")?.trim() || null;
+const libraryError = document.getElementById("library-error");
+let creating = false;
+
+function redirectToLogin() {
+  location.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
+}
+
+//create the group with this text, then open it at the first section
+async function createGroupWith(book, button) {
+  //one group per click, even if another button gets pressed mid-request
+  if (creating) return;
+  creating = true;
+  button.disabled = true;
+  libraryError.textContent = "";
+
+  try {
+    const res = await fetch("/api/groups", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: groupName, book_id: book.id }),
+    });
+
+    if (res.status === 401) {
+      redirectToLogin();
+      return;
+    }
+
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Unable to create group");
+
+    location.href = `/read/${book.id}/1?group=${data.group.id}`;
+  } catch (error) {
+    console.error("Create group error:", error);
+    libraryError.textContent = error.message;
+    button.disabled = false;
+    creating = false;
+  }
+}
+
+if (groupName) {
+  document.getElementById("breadcrumb").hidden = false;
+  document.getElementById("library-heading").textContent = "Choose a text";
+}
+
 function showBooks() {
   const body = document.getElementById("books-list");
   //search filtering
@@ -37,7 +83,8 @@ function showBooks() {
     const text = allBooks.length === 0 ? "No texts yet." : "No texts match your search.";
     body.replaceChildren(messageRow(text));
   } else {
-    body.replaceChildren(...shown.map(bookRow));
+    const onRead = groupName ? createGroupWith : null;
+    body.replaceChildren(...shown.map((b) => bookRow(b, onRead)));
   }
 }
 

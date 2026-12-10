@@ -6,7 +6,8 @@ export function messageRow(text) {
 }
 
 //title over author, one row per text
-export function bookRow(b) {
+//onRead adds a "Read this" button (only when creating a group)
+export function bookRow(b, onRead) {
   const row = document.createElement("div");
   row.className = "library-row";
 
@@ -27,5 +28,14 @@ export function bookRow(b) {
 
   details.append(link, author);
   row.append(details);
+
+  if (onRead) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = "Read this";
+    button.addEventListener("click", () => onRead(b, button));
+    row.append(button);
+  }
+
   return row;
 }
