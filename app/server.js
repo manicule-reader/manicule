@@ -9,6 +9,7 @@ const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
 const uploadRoutes = require("./routes/uploads");
+const catalogRoutes = require("./routes/catalog");
 const parseId = require("./utils/parseId");
 const requireBookAccess = require("./middleware/bookAccess");
 const http = require("http");
@@ -41,6 +42,7 @@ app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/auth", authRoutes);
 app.use("/api/texts", textRoutes);
+app.use("/api/catalog", catalogRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
