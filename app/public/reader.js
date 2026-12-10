@@ -357,6 +357,172 @@ $("#reader-thread-column").append(panel);
 
 const openLists = new Map();
 let discussionList = null;
+// Cache successfully resolved citations for this reader.
+const citationCache = new Map();
+
+async function resolveCitations(labels) {
+  const missing = [...new Set(labels)].filter(
+    label => !citationCache.has(label)
+  );
+
+  // Respect the API's maximum batch size.
+  for (let i = 0; i < missing.length; i += 100) {
+    const batch = missing.slice(i, i + 100);
+
+    const params = new URLSearchParams({
+      labels: batch.join(","),
+    });
+
+    const response = await fetch(
+      `/api/groups/${groupId}/citations?${params}`
+    );
+
+    if (!response.ok) {
+      throw new Error("Unable to resolve citations");
+    }
+
+    const data = await response.json();
+
+    const passages = new Map(
+      data.passages
+        .filter(p => Number(p.book_id) === Number(bookId))
+        .map(p => [p.label, p])
+    );
+
+    for (const label of batch) {
+      citationCache.set(label, passages.get(label) ?? null);
+    }
+  }
+}
+
+function createCitationLink(passage, originalText) {
+  const anchor = document.createElement("a");
+
+  anchor.className = "citation-link";
+  anchor.href =
+    `${readerUrl(passage.section_seq)}#p${passage.seq}`;
+
+  anchor.textContent = originalText;
+
+  const preview = document.createElement("span");
+  preview.className = "citation-preview";
+  preview.setAttribute("role", "tooltip");
+
+  const heading = document.createElement("strong");
+
+  heading.textContent =
+    `${passage.section_title} · ${passage.label}`;
+
+  const body = document.createElement("span");
+  body.className = "citation-preview-body";
+
+  body.textContent =
+    passage.body.length > 600
+      ? passage.body.slice(0, 600) + "…"
+      : passage.body;
+
+  if (passage.is_verse) {
+    body.classList.add("verse");
+  }
+
+  preview.append(heading, body);
+
+  const wrapper = document.createElement("span");
+  wrapper.className = "citation-wrapper";
+  wrapper.append(anchor, preview);
+
+  function showPreview() {
+    preview.classList.add("visible");
+    const rect = anchor.getBoundingClientRect();
+    const width = preview.offsetWidth;
+    const height = preview.offsetHeight;
+    const margin = 12;
+    // Keep the preview within the browser viewport.
+    const left = Math.max(
+      margin,
+      Math.min(
+        rect.left,
+        window.innerWidth - width - margin
+      )
+    );
+    // Prefer displaying above the citation.
+    let top = rect.top - height - 8;
+    // Display below if there is insufficient space above.
+    if (top < margin) {
+      top = rect.bottom + 8;
+    }
+    top = Math.max(
+      margin,
+      Math.min(top, window.innerHeight - height - margin)
+    );
+    preview.style.left = `${left}px`;
+    preview.style.top = `${top}px`;
+  }
+  function hidePreview() {
+    preview.classList.remove("visible");
+  }
+  anchor.addEventListener("mouseenter", showPreview);
+  anchor.addEventListener("mouseleave", hidePreview);
+  anchor.addEventListener("focus", showPreview);
+  anchor.addEventListener("blur", hidePreview);
+  anchor.addEventListener("keydown", event => {
+    if (event.key === "Escape") {
+      hidePreview();
+      anchor.blur();
+    }
+  });
+  return wrapper;
+}
+
+async function renderCommentCitations(container, body) {
+  // Plain text remains visible while citations load.
+  container.textContent = body;
+  if (!groupId || typeof body !== "string") return;
+
+  const pattern =
+    /\[\[(\d{1,10}(?:\.\d{1,10}){1,2})\]\]/g;
+
+  const matches = [...body.matchAll(pattern)];
+
+  if (matches.length === 0) return;
+
+  try {
+    await resolveCitations(matches.map(match => match[1]));
+
+    const fragment = document.createDocumentFragment();
+    let position = 0;
+
+    for (const match of matches) {
+      fragment.append(
+        document.createTextNode(
+          body.slice(position, match.index)
+        )
+      );
+
+      const passage = citationCache.get(match[1]);
+
+      if (passage) {
+        fragment.append(
+          createCitationLink(passage, match[0])
+        );
+      } else {
+        fragment.append(
+          document.createTextNode(match[0])
+        );
+      }
+
+      position = match.index + match[0].length;
+    }
+
+    fragment.append(
+      document.createTextNode(body.slice(position))
+    );
+
+    container.replaceChildren(fragment);
+  } catch (error) {
+    console.warn("Citation rendering error:", error);
+  }
+}
 
 function commentEl(c) {
   const item = document.createElement("div");
@@ -367,7 +533,8 @@ function commentEl(c) {
   const when = document.createElement("small");
   when.textContent = " " + new Date(c.created_at).toLocaleString();
   const text = document.createElement("p");
-  text.textContent = c.body;
+  text.className = "comment-body";
+  renderCommentCitations(text, c.body);
   item.append(who, when, text);
   return item;
 }

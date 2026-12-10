@@ -531,3 +531,67 @@ body.reader-page {
   width: 100%;
   max-width: 420px;
 }
+
+/* Passage citations */
+
+.comment-body {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.citation-wrapper {
+  position: relative;
+  display: inline;
+}
+
+.citation-link {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.citation-preview {
+  display: none;
+  position: fixed;
+  z-index: 1000;
+  box-sizing: border-box;
+  pointer-events: none;
+  width: 260px;
+  max-width: 70vw;
+  padding: 12px;
+  background: var(--background-body, #f5eddf);
+  color: var(--text-main, #38281c);
+  border: 1px solid var(--border, #b8a88f);
+  border-radius: 6px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  font-size: 0.85rem;
+  font-weight: normal;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.citation-preview strong {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.citation-preview-body {
+  display: block;
+  max-height: 180px;
+  overflow-y: auto;
+  line-height: 1.5;
+}
+
+.citation-preview-body.verse {
+  white-space: pre-line;
+}
+
+.citation-preview.visible {
+  display: block;
+}
+
+.citation-link:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
