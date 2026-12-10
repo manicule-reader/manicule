@@ -36,48 +36,189 @@ function cleanTitle(title) {
   return t;
 }
 
-//returns [{ title, passages: [string, ...] }, ...]
-function splitSections(raw) {
+// Convert Arabic or Roman numerals to numbers.
+function headingNumber(value) {
+  if (/^\d+$/.test(value)) {
+    const number = Number(value);
+    return Number.isSafeInteger(number) && number > 0
+      ? number
+      : null;
+  }
+
+  const values = {
+    I: 1, V: 5, X: 10, L: 50,
+    C: 100, D: 500, M: 1000,
+  };
+
+  const chars = value.toUpperCase().split("");
+
+  if (!chars.every(c => values[c])) return null;
+
+  return chars.reduce((total, c, i) => {
+    const current = values[c];
+    const next = values[chars[i + 1]] || 0;
+
+    return total + (current < next ? -current : current);
+  }, 0);
+}
+
+function dramaHeading(line) {
+  const match = line.trim().match(
+    /^(act|scene)\s+([ivxlcdm]+|\d+)\b/i
+  );
+
+  if (!match) return null;
+
+  const number = headingNumber(match[2]);
+
+  if (number === null) return null;
+
+  return {
+    type: match[1].toLowerCase(),
+    number,
+  };
+}
+
+function splitSections(raw, options = {}) {
   const text = stripBoilerplate(raw);
-  const blocks = text.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
 
-  const items = blocks.map(b => {
-    const title = headingTitle(b);
-    if (title) return { heading: title };
-    //skip illustration markers
-    if (/^\[Illustration.*\]$/is.test(b)) return { skip: true };
-    //join hard-wrapped lines into one paragraph
-    return { para: b.split('\n').map(l => l.trim()).join(' ').replace(/\s+/g, ' ') };
-  });
+  const blocks = text
+    .split(/\n\s*\n/)
+    .map(b => b.trim())
+    .filter(Boolean);
 
-  //drop headings directly followed by another heading (table of contents entries)
-  const cleaned = items
-  .filter(it => !it.skip)
-  .filter((it, i, arr) => !(it.heading && arr[i + 1] && arr[i + 1].heading));
+  const headings = text
+    .split("\n")
+    .map(dramaHeading)
+    .filter(Boolean);
+
+  const isDrama =
+    headings.some(h => h.type === "act") &&
+    headings.some(h => h.type === "scene");
 
   const sections = [];
-  let current = null;
-  for (const it of cleaned) {
-    if (it.heading) {
-      current = { title: cleanTitle(it.heading), passages: [] };
-      sections.push(current);
-    } else {
-      //anything before the first heading goes in a front matter section
-      if (!current) {
-        current = { title: 'Front Matter', passages: [] };
-        sections.push(current);
-      }
-      current.passages.push(it.para);
-    }
-  }
-  const nonEmpty = sections.filter(s => s.passages.length > 0);
 
-  //section seq restarts at 1 per book, passage seq runs across the whole book
+  let current = null;
+  let act = 1;
+  let scene = 1;
+
+  function startSection(title, dramaPrefix = null) {
+    current = {
+      title,
+      dramaPrefix,
+      passages: [],
+    };
+
+    sections.push(current);
+  }
+
+  for (const block of blocks) {
+    if (/^\[Illustration.*\]$/is.test(block)) continue;
+
+    const lines = block
+      .split("\n")
+      .map(line => line.trim())
+      .filter(Boolean);
+
+    // Preserve Act and Scene information for plays.
+    if (isDrama) {
+      while (lines.length > 0) {
+        const heading = dramaHeading(lines[0]);
+
+        if (!heading) break;
+
+        const headingText = lines.shift();
+
+        if (heading.type === "act") {
+          act = heading.number;
+          scene = 1;
+          current = null;
+        } else {
+          scene = heading.number;
+
+          startSection(
+            `Act ${act} — ${cleanTitle(headingText)}`,
+            `${act}.${scene}`
+          );
+        }
+      }
+
+      if (lines.length === 0) continue;
+
+      if (current?.dramaPrefix) {
+        // Each non-empty source line receives its own label.
+        for (const line of lines) {
+          current.passages.push({
+            body: line,
+            is_verse: true,
+          });
+        }
+
+        continue;
+      }
+    }
+
+    const remaining = lines.join("\n");
+    const title = headingTitle(remaining);
+
+    if (title) {
+      startSection(cleanTitle(title));
+      continue;
+    }
+
+    if (!current) {
+      startSection("Front Matter");
+    }
+
+    const preserveLines = options.preserveLines === true;
+
+    current.passages.push({
+      body: preserveLines
+        ? remaining
+        : lines.join(" ").replace(/\s+/g, " "),
+      is_verse: preserveLines,
+    });
+  }
+
+  const nonEmpty = sections.filter(
+    s => s.passages.length > 0
+  );
+
   let passageSeq = 0;
+  const usedLabels = new Set();
+  const dramaLineCounts = new Map();
+
   return nonEmpty.map((s, i) => ({
     seq: i + 1,
     title: s.title,
-    passages: s.passages.map(body => ({ seq: ++passageSeq, body })),
+
+    passages: s.passages.map((p, index) => {
+      let label;
+
+      if (s.dramaPrefix) {
+        const line =
+          (dramaLineCounts.get(s.dramaPrefix) || 0) + 1;
+
+        dramaLineCounts.set(s.dramaPrefix, line);
+
+        label = `${s.dramaPrefix}.${line}`;
+      } else {
+        label = `${i + 1}.${index + 1}`;
+      }
+
+      if (usedLabels.has(label)) {
+        throw new Error(`Duplicate passage label: ${label}`);
+      }
+
+      usedLabels.add(label);
+
+      return {
+        seq: ++passageSeq,
+        body: p.body,
+        label,
+        is_verse: p.is_verse,
+      };
+    }),
   }));
 }
 
