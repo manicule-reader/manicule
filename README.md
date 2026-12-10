@@ -157,13 +157,9 @@ npm run pull-catalog
 ```
 This will pull the catalog and upload it to your local database IF you have the database URL in your `.env`.
 
-3. With the local server running:
-```
-curl http://localhost:3000/api/texts/[id]
-```
-where [id] is the Gutenberg ID of the text you wish to download. The catalog holds the list of these for reference.
+3. With the local server running, log in and open the Add text page (`/add-text`). Search by title or author and click Add on the text you want.
 
-If all of those worked properly, the text should be downloaded to your local DB, and you will be able to view it from the reader.
+If all of those worked properly, the text should be downloaded to your local DB, and you will be able to view it from the library.
 
 ## Testing
 

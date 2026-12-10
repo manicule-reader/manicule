@@ -134,7 +134,8 @@ button, input, textarea, select {
 }
 
 #join-error,
-#library-error {
+#library-error,
+#add-text-error {
   color: #a12622;
 }
 
@@ -245,6 +246,14 @@ button, input, textarea, select {
 .library-author,
 .library-message {
   color: var(--text-muted);
+}
+
+#load-more {
+  margin-top: 1em;
+}
+
+#login-note a {
+  text-decoration: underline;
 }
 
 .settings-header {

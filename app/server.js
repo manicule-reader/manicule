@@ -5,10 +5,10 @@ const pool = require("./db/pool");
 const path = require("path");
 const express = require("express");
 const authRoutes = require("./routes/auth");
-const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
 const uploadRoutes = require("./routes/uploads");
+const catalogRoutes = require("./routes/catalog");
 const parseId = require("./utils/parseId");
 const requireBookAccess = require("./middleware/bookAccess");
 const http = require("http");
@@ -40,7 +40,7 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/auth", authRoutes);
-app.use("/api/texts", textRoutes);
+app.use("/api/catalog", catalogRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
 
@@ -173,6 +173,10 @@ app.get(["/read/:id", "/read/:id/:section"], (req, res) => {
 
 app.get("/library", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "library.html"));
+});
+
+app.get("/add-text", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "add-text.html"));
 });
 
 const port = process.env.PORT || 3000;
