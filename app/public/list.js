@@ -15,7 +15,10 @@ export function bookRow(b) {
 
   const link = document.createElement("a");
   link.className = "library-title";
-  link.href = `/read/${b.id}`;
+  //open the text's public discussion when it has one
+  link.href = b.public_group_id
+    ? `/read/${b.id}?group=${b.public_group_id}`
+    : `/read/${b.id}`;
   link.textContent = b.title;
 
   const author = document.createElement("span");
