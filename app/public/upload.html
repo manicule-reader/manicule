@@ -28,6 +28,16 @@
 
       <label for="upload-group">Group name (defaults to the title)</label>
       <input id="upload-group" type="text" maxlength="100">
+      <label for="upload-format">Text formatting</label>
+      <select id="upload-format">
+        <option value="prose">Prose / automatic drama detection</option>
+        <option value="verse">Poetry / preserve line breaks</option>
+      </select>
+
+      <p class="upload-format-help">
+        Choose poetry or verse to preserve the original line breaks.
+        Plays with Act and Scene headings are detected automatically.
+      </p>
 
       <button id="upload-submit" type="submit">Upload</button>
     </form>

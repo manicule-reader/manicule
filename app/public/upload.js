@@ -3,6 +3,7 @@ const fileInput = document.getElementById("upload-file");
 const titleInput = document.getElementById("upload-title");
 const authorInput = document.getElementById("upload-author");
 const groupInput = document.getElementById("upload-group");
+const formatInput = document.getElementById("upload-format");
 const submitButton = document.getElementById("upload-submit");
 const uploadError = document.getElementById("upload-error");
 
@@ -42,6 +43,7 @@ form.addEventListener("submit", async (event) => {
         title: titleInput.value,
         author: authorInput.value,
         groupName: groupInput.value,
+        preserveLines: formatInput.value === "verse",
       }),
     });
 
@@ -55,7 +57,7 @@ form.addEventListener("submit", async (event) => {
       throw new Error(data.error || "Upload failed");
     }
 
-    window.location.href = `/read/${data.bookId}/1?group=${data.groupId}`;
+    window.location.href = `/read/${data.bookId}?group=${data.groupId}`;
   } catch (error) {
     console.error("Upload error:", error);
     uploadError.textContent = error.message;

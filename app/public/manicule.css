@@ -519,3 +519,15 @@ body.reader-page {
     font-size: 0.7em;
   }
 }
+
+.upload-format-help {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  margin-top: 0;
+  margin-bottom: 1.5em;
+}
+
+#upload-format {
+  width: 100%;
+  max-width: 420px;
+}

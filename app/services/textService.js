@@ -54,8 +54,15 @@ async function importText(id) {
 
 //turns a user's uploaded .txt into a private book with its own group
 //returns { bookId, groupId, inviteCode }
-async function importUpload({ text, title, author, groupName, userId }) {
-  const sections = splitSections(text);
+async function importUpload({
+  text,
+  title,
+  author,
+  groupName,
+  userId,
+  preserveLines = false,
+}) {
+  const sections = splitSections(text, { preserveLines });
 
   //no headings were found, so the whole upload is one section named after the text
   if (sections.length === 1 && sections[0].title === 'Front Matter') {
