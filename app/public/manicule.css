@@ -187,6 +187,38 @@ button, input, textarea, select {
   box-sizing: border-box;
 }
 
+.library-header {
+  padding-bottom: 0.5em;
+  border-bottom: 1px solid var(--border);
+}
+
+.library-header h1 {
+  margin: 0;
+  font-size: 1.2em;
+}
+
+.library-header h1 a {
+  color: var(--text-bright);
+  text-decoration: none;
+}
+
+.library-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 1.5em;
+}
+
+.library-breadcrumb:not([hidden]) {
+  display: flex;
+  gap: 0.4em;
+  font-size: 0.9em;
+  color: var(--text-muted);
+}
+
+.library-breadcrumb a {
+  color: var(--text-muted);
+}
+
 .settings-header {
   display: flex;
   justify-content: space-between;

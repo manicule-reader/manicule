@@ -9,16 +9,19 @@
   <link rel="stylesheet" href="/home.css">
 </head>
 <body>
-  <header class="masthead">
-    <div>
-      <h1><span class="fist">☞</span> Manicule</h1>
-      <p class="tagline">Read together, argue with the text.</p>
+  <header class="groups-header library-header">
+    <div class="library-brand">
+      <h1><a href="/groups">Manicule</a></h1>
+      <nav class="library-breadcrumb" id="breadcrumb" aria-label="Breadcrumb" hidden>
+        <a href="/groups">My groups</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">New group</span>
+      </nav>
     </div>
-    <nav class="site-nav">
-      <a href="/">Library</a>
-      <a href="/groups">My groups</a>
-      <span id="account"><a href="/login">Log in</a></span>
-    </nav>
+
+    <div class="account-info" id="account">
+      <a id="login-link" href="/login">Log in</a>
+    </div>
   </header>
 
   <main>
@@ -36,9 +39,6 @@
     </section>
   </main>
 
-  <footer class="site-footer">
-    <p>Manicule - CS 375 Fall 2026</p>
-  </footer>
 <script type="module" src="/library.js"></script>
 </body>
 </html>

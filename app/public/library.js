@@ -1,23 +1,24 @@
 import { bookRow, messageRow } from "/list.js";
 
-//same as in home.js, probably should make this shared
+//username + log out like the groups page, or a log in link that comes back here
 async function showAccount() {
   const account = document.getElementById("account");
+  const loginLink = document.getElementById("login-link");
+  loginLink.href = `/login?next=${encodeURIComponent(location.pathname + location.search)}`;
   try {
     const res = await fetch("/api/auth/me");
     if (!res.ok) return;
     const { user } = await res.json();
     const name = document.createElement("span");
     name.textContent = user.username;
-    const logout = document.createElement("a");
-    logout.href = "#";
+    const logout = document.createElement("button");
+    logout.type = "button";
     logout.textContent = "Log out";
-    logout.addEventListener("click", async (e) => {
-      e.preventDefault();
+    logout.addEventListener("click", async () => {
       await fetch("/api/auth/logout", { method: "POST" });
       location.reload();
     });
-    account.replaceChildren(name, " · ", logout);
+    account.replaceChildren(name, logout);
   } catch {
   }
 }
