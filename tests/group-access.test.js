@@ -407,3 +407,149 @@ test("General discussions reject empty comments", async () => {
 
   assert.equal(response.status, 400);
 });
+
+// Citation integration tests
+
+async function getTestPassage() {
+  const result = await pool.query(
+    "SELECT id, label, body FROM passages WHERE id = $1",
+    [passageId]
+  );
+
+  assert.equal(result.rows.length, 1);
+  return result.rows[0];
+}
+
+test("Members can resolve valid passage citations", async () => {
+  const passage = await getTestPassage();
+
+  const response = await request(
+    `/api/groups/${groupA.id}/citations?labels=${passage.label}`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+
+  assert.equal(data.passages.length, 1);
+  assert.equal(data.passages[0].id, passage.id);
+  assert.equal(data.passages[0].label, passage.label);
+  assert.equal(data.passages[0].body, passage.body);
+  assert.equal(data.passages[0].book_id, groupA.book_id);
+});
+
+test("Nonexistent citations return no passages", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/citations?labels=999999999.999999999`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+  assert.deepEqual(data.passages, []);
+});
+
+test("Malformed citation labels return 400", async () => {
+  for (const label of ["hello", "1", "-1.2", "1.2.3.4"]) {
+    const response = await request(
+      `/api/groups/${groupA.id}/citations?labels=${encodeURIComponent(label)}`,
+      "GET",
+      user1Cookie
+    );
+
+    assert.equal(response.status, 400);
+  }
+});
+
+test("Logged-out users cannot access citations", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/citations?labels=1.1`
+  );
+
+  assert.equal(response.status, 401);
+});
+
+test("Non-members cannot resolve group citations", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/citations?labels=1.1`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Non-members cannot access citation counts", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/citation-counts`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(response.status, 403);
+});
+
+test("Logged-out users cannot access citation counts", async () => {
+  const response = await request(
+    `/api/groups/${groupA.id}/citation-counts`
+  );
+
+  assert.equal(response.status, 401);
+});
+
+test("Citation counts include valid references and isolate groups", async () => {
+  const passage = await getTestPassage();
+
+  const before = await request(
+    `/api/groups/${groupA.id}/citation-counts`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(before.status, 200);
+
+  const initial = await before.json();
+  const initialCount = initial.counts[passage.id] || 0;
+
+  const reply = await request(
+    `/api/groups/${groupA.id}/threads/${threadA.id}/comments`,
+    "POST",
+    user1Cookie,
+    {
+      body: `Compare [[${passage.label}]] with [[${passage.label}]] and [[999999999.999999999]].`,
+    }
+  );
+
+  assert.equal(reply.status, 201);
+
+  const response = await request(
+    `/api/groups/${groupA.id}/citation-counts`,
+    "GET",
+    user1Cookie
+  );
+
+  assert.equal(response.status, 200);
+
+  const data = await response.json();
+
+  assert.deepEqual(data.counts, {
+    ...initial.counts,
+    [passage.id]: initialCount + 2,
+  });
+
+  // Group B reads the same book but has separate discussions.
+  const otherGroup = await request(
+    `/api/groups/${groupB.id}/citation-counts`,
+    "GET",
+    user2Cookie
+  );
+
+  assert.equal(otherGroup.status, 200);
+
+  const otherData = await otherGroup.json();
+  assert.deepEqual(otherData.counts, {});
+});
