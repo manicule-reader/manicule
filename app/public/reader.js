@@ -73,6 +73,9 @@ async function loadGroupHeader() {
         event.preventDefault();
         openDiscussionPanel();
       });
+      if (sectionSeq) {
+        $("#reader-hint").hidden = false;
+      }
 
       $("#text").prepend(discussionLink);
 

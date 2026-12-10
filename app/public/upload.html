@@ -8,13 +8,21 @@
   <link rel="stylesheet" href="/manicule.css">
 </head>
 <body>
-  <header class="groups-header">
-    <h1><a href="/groups">Manicule</a></h1>
-  </header>
+  <div id="site-navigation" class="global-header"></div>
+  <script src="/navigation.js" defer></script>
 
-  <main>
-    <h2>Upload a private text</h2>
-    <p>Only people you invite to its group can read it.</p>
+  <main class="upload-container">
+    <h1>Upload a private text</h1>
+
+    <p class="page-description">
+      Bring your own text to Manicule and read it
+      with a private group.
+    </p>
+
+    <div class="privacy-notice">
+      Your text is private. Only you and the readers
+      you invite can access it.
+    </div>
 
     <form id="upload-form">
       <label for="upload-file">Text file (.txt)</label>
@@ -35,11 +43,16 @@
       </select>
 
       <p class="upload-format-help">
+        Plain text files only. Maximum file size: 4 MB.
         Choose poetry or verse to preserve the original line breaks.
         Plays with Act and Scene headings are detected automatically.
       </p>
 
-      <button id="upload-submit" type="submit">Upload</button>
+      <button id="upload-submit"
+              class="primary-button"
+              type="submit">
+        Upload and create group
+      </button>
     </form>
 
     <p id="upload-error" role="alert"></p>
