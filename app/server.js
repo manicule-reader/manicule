@@ -9,6 +9,7 @@ const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
 const uploadRoutes = require("./routes/uploads");
+const citationRoutes = require("./routes/citations");
 const parseId = require("./utils/parseId");
 const requireBookAccess = require("./middleware/bookAccess");
 const http = require("http");
@@ -43,6 +44,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/texts", textRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
+app.use("/api/groups/:groupId", citationRoutes);
 
 // Insert cap on books on homepage
 const BOOKS_DEFAULT_LIMIT = 10;
