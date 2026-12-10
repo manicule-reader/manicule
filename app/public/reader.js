@@ -5,6 +5,8 @@ const $ = (sel) => document.querySelector(sel);
 const bodies = new Map();
 const bodyEls = new Map();
 const threadsByPassage = new Map();
+const citationCountEls = new Map();
+let citationCountRequest = 0;
 
 function link(href, text) {
   const a = document.createElement("a");
@@ -213,6 +215,12 @@ async function showSection() {
     }
     el.append(label, body);
     $("#text").append(el);
+    const citationCount = document.createElement("span");
+    citationCount.className = "passage-citation-count";
+    citationCount.hidden = true;
+
+    label.parentElement.append(citationCount);
+    citationCountEls.set(p.id, citationCount);
 
     bodies.set(p.id, p.body);
     bodyEls.set(p.id, body);
@@ -222,6 +230,40 @@ async function showSection() {
   document.getElementById(location.hash.slice(1))?.scrollIntoView();
 
   renderNav(data);
+  await refreshCitationCounts();
+}
+
+async function refreshCitationCounts() {
+  if (!groupId || !sectionSeq) return;
+
+  const requestId = ++citationCountRequest;
+
+  try {
+    const response = await fetch(
+      `/api/groups/${groupId}/citation-counts`
+    );
+
+    if (!response.ok) return;
+
+    const { counts } = await response.json();
+
+    // Ignore outdated responses.
+    if (requestId !== citationCountRequest) return;
+
+    for (const [passageId, element] of citationCountEls) {
+      const count = counts[passageId] || 0;
+
+      element.textContent =
+        count === 1 ? "1 cite" : `${count} cites`;
+
+      element.title =
+        `Referenced ${count} ${count === 1 ? "time" : "times"} in this group`;
+
+      element.hidden = count === 0;
+    }
+  } catch (error) {
+    console.warn("Unable to load citation counts:", error);
+  }
 }
 
 // ---------- selection -> comment popover ----------
@@ -297,6 +339,7 @@ function showCommentForm() {
     }
 
     addThread(json.thread);
+    refreshCitationCounts();
     window.getSelection().removeAllRanges();
     hidePopover();
   });
@@ -585,6 +628,7 @@ function replyForm(threadId, list) {
       }
       box.value = "";
       await loadComments(threadId, list);
+      refreshCitationCounts();
     } catch {
       err.textContent = "Couldn't reach the server";
     } finally {
@@ -809,12 +853,14 @@ function connectLive() {
 
   // someone replied and if that thread is open in the panel add it
   socket.on("comment:new", (c) => {
+    refreshCitationCounts();
     const list = openLists.get(c.thread_id);
     if (!list) return;
     if (list.querySelector(`[data-cid="${c.id}"]`)) return;
     list.append(commentEl(c));
   });
   socket.on("thread:new", ({ thread }) => {
+    refreshCitationCounts();
     if (thread.passage_id === null) {
       if (
         Number(thread.book_id) === Number(bookId) &&
