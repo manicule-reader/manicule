@@ -311,7 +311,7 @@ function showCommentForm() {
   const err = document.createElement("p");
   err.className = "hl-error";
 
-  form.append(box, save, cancel, err);
+  form.append(box, citationHelp(), save, cancel, err);
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     if (!pending) return;
@@ -609,7 +609,7 @@ function replyForm(threadId, list) {
   send.textContent = "Reply";
   const err = document.createElement("p");
   err.className = "hl-error";
-  form.append(box, send, err);
+  form.append(box, citationHelp(), send, err);
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -637,6 +637,16 @@ function replyForm(threadId, list) {
   });
 
   return form;
+}
+
+function citationHelp() {
+  const help = document.createElement("small");
+
+  help.className = "citation-help";
+  help.textContent =
+    "Cite a passage using its label, e.g. [[1.2]] or [[3.1.78]].";
+
+  return help;
 }
 
 async function loadDiscussions(container) {

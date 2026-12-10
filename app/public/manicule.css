@@ -621,3 +621,11 @@ body.reader-page {
 .passage {
   scroll-margin-top: 100px;
 }
+
+.citation-help {
+  display: block;
+  font-size: 0.75rem;
+  color: #79664e;
+  margin: 4px 0 10px;
+  line-height: 1.4;
+}
