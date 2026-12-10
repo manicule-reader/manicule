@@ -2,27 +2,9 @@ const { fetchFromMirror } = require("../lib/mirror");
 const { splitSections } = require("../lib/splitSections");
 const { saveBook, saveUpload } = require("../lib/saveBook");
 const { getCatalogEntry } = require("../lib/catalog");
-const pool = require("../db/pool");
 
-async function findBook(id) {
-  const { rows } = await pool.query(
-    'SELECT id, title, author FROM books WHERE gutenberg_id = $1',
-    [id]
-  );
-  return rows[0] || null;
-}
-
-//returns the text id on upload success, null on failure, or -1 if we already have the text
-async function getText(id) {
-  let inDB = await findBook(id);
-  if (inDB) {
-    return -1;
-  }
-
-  return importText(id);
-}
-
-//orchestrator of the entire "importing a text" process if we don't already have it
+//orchestrator of the entire "importing a text" process
+//returns the text id on success, null if it isn't in the catalog or on the mirror, or -1 if it was imported meanwhile
 async function importText(id) {
   //title and author come from the catalog, not the text
   const meta = await getCatalogEntry(id);
@@ -90,4 +72,4 @@ function checkSections(sections) {
   }
 }
 
-module.exports = { getText, importText, importUpload, UnsupportedFormatError };
+module.exports = { importText, importUpload, UnsupportedFormatError };
