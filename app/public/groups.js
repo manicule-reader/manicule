@@ -1,6 +1,7 @@
 const username = document.getElementById("username");
 const logoutButton = document.getElementById("logout-button");
 const createGroupButton = document.getElementById("create-group-button");
+const uploadTextButton = document.getElementById("upload-text-button");
 const groupsList = document.getElementById("groups-list");
 const groupsError = document.getElementById("groups-error");
 const createGroupForm = document.getElementById("create-group-form");
@@ -124,6 +125,10 @@ createGroupButton.addEventListener("click", () => {
     }
     window.location.href =
       `/library?groupName=${encodeURIComponent(groupName)}`;
+});
+
+uploadTextButton.addEventListener("click", () => {
+  window.location.href = "/upload";
 });
 
 loadPage();
