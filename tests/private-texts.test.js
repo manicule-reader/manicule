@@ -131,3 +131,90 @@ test("Joining through the invite link lets a user read the text", async () => {
   const response = await request(`/api/books/${upload.bookId}`, "GET", user2Cookie);
   assert.equal(response.status, 200);
 });
+
+async function verifyUploadFormatting(preserveLines) {
+  let testUpload;
+
+  const text = "First line\nSecond line\n\nThird line\nFourth line";
+
+  try {
+    const response = await request(
+      "/api/uploads",
+      "POST",
+      user1Cookie,
+      {
+        text,
+        title: `Formatting Test ${crypto.randomUUID()}`,
+        preserveLines,
+      }
+    );
+
+    assert.equal(response.status, 201);
+
+    testUpload = await response.json();
+
+    const section = await request(
+      `/api/books/${testUpload.bookId}/sections/1`,
+      "GET",
+      user1Cookie
+    );
+
+    assert.equal(section.status, 200);
+
+    const data = await section.json();
+    const passages = data.passages;
+
+    assert.equal(passages.length, 2);
+
+    assert.deepEqual(
+      passages.map(p => p.label),
+      ["1.1", "1.2"]
+    );
+
+    assert.equal(
+      passages[0].body,
+      preserveLines
+        ? "First line\nSecond line"
+        : "First line Second line"
+    );
+
+    assert.equal(
+      passages[1].body,
+      preserveLines
+        ? "Third line\nFourth line"
+        : "Third line Fourth line"
+    );
+
+    assert.ok(
+      passages.every(p => p.is_verse === preserveLines)
+    );
+
+    const unauthorized = await request(
+      `/api/books/${testUpload.bookId}/sections/1`,
+      "GET",
+      user2Cookie
+    );
+
+    assert.equal(unauthorized.status, 403);
+  } finally {
+    if (testUpload) {
+      await pool.query(
+        "DELETE FROM groups WHERE book_id = $1",
+        [testUpload.bookId]
+      );
+
+      await pool.query(
+        "DELETE FROM books WHERE id = $1",
+        [testUpload.bookId]
+      );
+    }
+  }
+}
+
+test("Poetry uploads preserve line breaks and labels", async () => {
+  await verifyUploadFormatting(true);
+});
+
+test("Prose uploads join hard-wrapped lines", async () => {
+  await verifyUploadFormatting(false);
+});
