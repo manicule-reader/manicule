@@ -58,7 +58,7 @@ async function createGroupWith(book, button) {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || "Unable to create group");
 
-    location.href = `/read/${book.id}/1?group=${data.group.id}`;
+    location.href = `/read/${book.id}?group=${data.group.id}`;
   } catch (error) {
     console.error("Create group error:", error);
     libraryError.textContent = error.message;
