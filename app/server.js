@@ -5,7 +5,6 @@ const pool = require("./db/pool");
 const path = require("path");
 const express = require("express");
 const authRoutes = require("./routes/auth");
-const textRoutes = require("./routes/texts");
 const groupRoutes = require("./routes/groups");
 const threadRoutes = require("./routes/threads");
 const uploadRoutes = require("./routes/uploads");
@@ -41,7 +40,6 @@ app.use(express.json());
 app.use(express.static(path.join(__dirname, "public")));
 
 app.use("/api/auth", authRoutes);
-app.use("/api/texts", textRoutes);
 app.use("/api/catalog", catalogRoutes);
 app.use("/api/groups", groupRoutes);
 app.use("/api/groups/:groupId", threadRoutes);
