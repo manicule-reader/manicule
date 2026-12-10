@@ -252,6 +252,10 @@ button, input, textarea, select {
   margin-top: 1em;
 }
 
+#login-note a {
+  text-decoration: underline;
+}
+
 .settings-header {
   display: flex;
   justify-content: space-between;

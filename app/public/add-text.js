@@ -107,13 +107,17 @@ function textRow(text) {
   details.append(title, author);
   row.append(details);
 
+  //shown greyed out when logged out so people can see what logging in gets them
+  const button = document.createElement("button");
+  button.type = "button";
+  button.textContent = "Add";
   if (loggedIn) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = "Add";
     button.addEventListener("click", () => addText(text, button));
-    row.append(button);
+  } else {
+    button.disabled = true;
+    button.title = "Log in to add texts";
   }
+  row.append(button);
 
   return row;
 }
@@ -174,7 +178,7 @@ if (!loggedIn) {
   document.getElementById("login-note-link").href = loginUrl();
   document.getElementById("login-note").hidden = false;
 } else if (query.length >= MIN_QUERY) {
-  //they searched before we knew they were logged in, so redo it with Add buttons
+  //they searched before we knew they were logged in, so redo it with working Add buttons
   clearTimeout(searchTimer);
   search();
 }
