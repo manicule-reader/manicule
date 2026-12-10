@@ -79,8 +79,46 @@ function dramaHeading(line) {
   };
 }
 
+// Remove a redundant drama contents list when a cast list follows.
+// The reader generates its own table of contents.
+function stripDramaContents(text) {
+  const contents = /^[ \t]*(?:table of )?contents[ \t]*\.?[ \t]*$/im.exec(text);
+
+  if (!contents) return text;
+
+  const afterContents = text.slice(
+    contents.index + contents[0].length
+  );
+
+  const cast = /^[ \t]*(?:dramatis person[æa]e?|characters|persons of the play)[ \t]*\.?[ \t]*$/im.exec(
+    afterContents
+  );
+
+  if (!cast) return text;
+
+  const contentsBody = afterContents.slice(0, cast.index);
+
+  const headings = contentsBody
+    .split("\n")
+    .map(dramaHeading)
+    .filter(Boolean);
+
+  if (
+    !headings.some(h => h.type === "act") ||
+    !headings.some(h => h.type === "scene")
+  ) {
+    return text;
+  }
+
+  return (
+    text.slice(0, contents.index).trimEnd() +
+    "\n\n" +
+    afterContents.slice(cast.index).trimStart()
+  );
+}
+
 function splitSections(raw, options = {}) {
-  const text = stripBoilerplate(raw);
+  const text = stripDramaContents(stripBoilerplate(raw));
 
   const blocks = text
     .split(/\n\s*\n/)
@@ -122,6 +160,21 @@ function splitSections(raw, options = {}) {
 
     // Preserve Act and Scene information for plays.
     if (isDrama) {
+      const firstLine = lines[0];
+
+      if (
+        /^(?:dramatis person[æa]e?|characters|persons of the play)\.?$/i.test(
+          firstLine
+        )
+      ) {
+        startSection("Dramatis Personae");
+        lines.shift();
+      } else if (/^(?:the )?prologue\.?$/i.test(firstLine)) {
+        startSection("Prologue");
+        lines.shift();
+      }
+
+      if (lines.length === 0) continue;
       while (lines.length > 0) {
         const heading = dramaHeading(lines[0]);
 
@@ -170,7 +223,8 @@ function splitSections(raw, options = {}) {
       startSection("Front Matter");
     }
 
-    const preserveLines = options.preserveLines === true;
+    const preserveLines =
+      options.preserveLines === true || isDrama;
 
     current.passages.push({
       body: preserveLines
