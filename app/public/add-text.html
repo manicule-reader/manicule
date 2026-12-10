@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a text - Manicule</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
+  <link rel="stylesheet" href="/manicule.css">
+</head>
+<body>
+  <header class="groups-header library-header">
+    <div class="library-brand">
+      <h1><a href="/groups">Manicule</a></h1>
+      <nav class="library-breadcrumb" aria-label="Breadcrumb">
+        <a href="/library">Library</a>
+        <span aria-hidden="true">›</span>
+        <span aria-current="page">Add a text</span>
+      </nav>
+    </div>
+
+    <div class="account-info" id="account">
+      <a id="login-link" href="/login">Log in</a>
+    </div>
+  </header>
+
+  <main>
+    <section class="library-section">
+      <h2>Add a text</h2>
+      <p class="library-message">
+        Find a Project Gutenberg text that isn't in the library yet and add it.
+      </p>
+      <p id="login-note" hidden>
+        <a id="login-note-link" href="/login">Log in</a> to add texts.
+      </p>
+      <input type="search" id="search" placeholder="Search by title or author">
+      <p id="add-text-error" role="alert"></p>
+      <div id="texts-list" class="library-list"></div>
+      <button id="load-more" type="button" hidden>Load more</button>
+    </section>
+  </main>
+
+<script type="module" src="/add-text.js"></script>
+</body>
+</html>

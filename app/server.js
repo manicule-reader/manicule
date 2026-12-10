@@ -172,6 +172,10 @@ app.get("/library", (req, res) => {
   res.sendFile(path.join(__dirname, "public", "library.html"));
 });
 
+app.get("/add-text", (req, res) => {
+  res.sendFile(path.join(__dirname, "public", "add-text.html"));
+});
+
 const port = process.env.PORT || 3000;
 
 // socket.io needs the raw http server, not just the express app
