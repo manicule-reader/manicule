@@ -2,7 +2,6 @@ const express = require("express");
 const pool = require("../db/pool");
 const parseId = require("../utils/parseId");
 const requireAuth = require("../middleware/auth");
-const { getCatalogEntry } = require("../lib/catalog");
 const { importText, UnsupportedFormatError } = require("../services/textService");
 
 const router = express.Router();
@@ -12,6 +11,7 @@ const MAX_LIMIT = 50;
 const MAX_QUERY = 200;
 
 //english catalog texts we haven't downloaded yet, optionally matching a title/author search
+//the import route below allows the same language, so change both together
 //$1 is the ILIKE pattern, or null for no search
 const AVAILABLE = `
   FROM catalog c
@@ -69,8 +69,16 @@ router.post("/:id/import", requireAuth, async (req, res) => {
   importing.add(userId);
 
   try {
-    if ((await getCatalogEntry(gutenbergId)) === null) {
+    const entry = await pool.query(
+      "SELECT language FROM catalog WHERE gutenberg_id = $1",
+      [gutenbergId]
+    );
+    if (entry.rows.length === 0) {
       return res.status(404).json({ error: "Text not found in the catalog" });
+    }
+    //same rule as the search above, since the chapter splitter only knows english headings
+    if (entry.rows[0].language !== "en") {
+      return res.status(422).json({ error: "Only English texts can be added right now" });
     }
 
     const existing = await pool.query(
