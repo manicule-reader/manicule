@@ -6,7 +6,6 @@
   <title>Library - Manicule</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/water.css@2/out/light.css">
   <link rel="stylesheet" href="/manicule.css">
-  <link rel="stylesheet" href="/home.css">
 </head>
 <body>
   <header class="groups-header library-header">
@@ -25,17 +24,12 @@
   </header>
 
   <main>
-    <section class="home-section">
-      <h2>Library</h2>
+    <section class="library-section">
+      <h2 id="library-heading">Library</h2>
       <input type="search" id="search" placeholder="Search by title or author">
-      <table class="texts-table">
-        <thead>
-          <tr><th>Title</th><th>Author</th><th class="num">Chapters</th><th class="num">Groups reading</th></tr>
-        </thead>
-        <tbody id="books-body">
-          <tr><td colspan="4" class="meta">Loading…</td></tr>
-        </tbody>
-      </table>
+      <div id="books-list" class="library-list">
+        <p class="library-message">Loading…</p>
+      </div>
     </section>
   </main>
 

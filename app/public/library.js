@@ -27,7 +27,7 @@ const BOOKS_PAGE = 100;
 const allBooks = [];
 
 function showBooks() {
-  const body = document.getElementById("books-body");
+  const body = document.getElementById("books-list");
   //search filtering
   const searchVal = document.getElementById("search").value.trim().toLowerCase();
   const shown = allBooks.filter((b) =>
@@ -42,7 +42,7 @@ function showBooks() {
 }
 
 async function loadBooks() {
-  const body = document.getElementById("books-body");
+  const body = document.getElementById("books-list");
   try {
     let total = 0;
     do {

@@ -1,34 +1,28 @@
 export function messageRow(text) {
-  const tr = document.createElement("tr");
-  const td = document.createElement("td");
-  td.colSpan = 4;
-  td.className = "meta";
-  td.textContent = text;
-  tr.append(td);
-  return tr;
+  const p = document.createElement("p");
+  p.className = "library-message";
+  p.textContent = text;
+  return p;
 }
 
+//title over author, one row per text
 export function bookRow(b) {
-  const tr = document.createElement("tr");
+  const row = document.createElement("div");
+  row.className = "library-row";
 
-  const title = document.createElement("td");
+  const details = document.createElement("div");
+  details.className = "library-book";
+
   const link = document.createElement("a");
+  link.className = "library-title";
   link.href = `/read/${b.id}`;
   link.textContent = b.title;
-  title.append(link);
 
-  const author = document.createElement("td");
-  author.className = "author";
+  const author = document.createElement("span");
+  author.className = "library-author";
   author.textContent = b.author ?? "Unknown";
 
-  const chapters = document.createElement("td");
-  chapters.className = "num";
-  chapters.textContent = b.chapters;
-
-  const groups = document.createElement("td");
-  groups.className = "num";
-  groups.textContent = b.groups;
-
-  tr.append(title, author, chapters, groups);
-  return tr;
+  details.append(link, author);
+  row.append(details);
+  return row;
 }
