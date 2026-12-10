@@ -26,14 +26,14 @@
 
   <main>
     <section class="library-section">
-      <h2>Add a text</h2>
-      <p class="library-message">
+      <h1>Add a public text</h1>
+      <p class="page-description">
         Find a Project Gutenberg text that isn't in the library yet and add it.
       </p>
       <p id="login-note" hidden>
         <a id="login-note-link" href="/login">Log in</a> to add texts.
       </p>
-      <input type="search" id="search" placeholder="Search by title or author">
+      <input type="search" id="search" aria-label="Search by title or author" placeholder="Search by title or author">
       <p id="add-text-error" role="alert"></p>
       <div id="texts-list" class="library-list"></div>
       <button id="load-more" type="button" hidden>Load more</button>
