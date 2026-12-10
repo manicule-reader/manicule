@@ -13,6 +13,7 @@ router.post("/", requireAuth, express.json({ limit: MAX_UPLOAD }), async (req, r
   const text = typeof req.body.text === "string" ? req.body.text : "";
   const title = clean(req.body.title);
   const author = clean(req.body.author) || null;
+  const preserveLines = req.body.preserveLines === true;
   //group defaults to the text's title
   const groupName = clean(req.body.groupName) || title.slice(0, 100);
 
@@ -36,6 +37,7 @@ router.post("/", requireAuth, express.json({ limit: MAX_UPLOAD }), async (req, r
       author,
       groupName,
       userId: req.session.userId,
+      preserveLines,
     });
     return res.status(201).json(saved);
   } catch (err) {

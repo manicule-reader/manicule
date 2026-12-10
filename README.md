@@ -45,23 +45,64 @@ DATABASE_URL=postgresql://postgres:YOURPASSWORD@localhost:5432/manicule
  
 If `psql` or `createdb` isn't recognized, they're in `C:\Program Files\PostgreSQL\17\bin`.
 
-### Existing database migration
+### Existing database migrations
 
-If your database was created before whole-book discussions
-were introduced, apply the following migration:
+If you are updating an existing installation, back up your
+database and apply any missing migrations in numerical order.
+
+Use the same database URL as your `.env`.
+
+#### 001 - Whole-book discussions
 
 ```bash
 psql "YOUR_DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/migrations/001_general_discussion.sql
 ```
 
-Use the same database URL as your `.env`.
+Adds book IDs to existing threads and supports whole-book
+discussions without passage offsets.
 
-This migration adds book IDs to existing threads and allows
-whole-book discussions without passage offsets. Existing
-threads and comments are preserved.
+#### 002 - Public and private texts
 
-Fresh installations using the latest schema.sql do not
-require this migration.
+```bash
+psql "YOUR_DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/migrations/002_public_and_private_texts.sql
+```
+
+Adds public discussion groups and private text support.
+
+#### 003 - Passage labels and verse formatting
+
+```bash
+psql "YOUR_DATABASE_URL" -v ON_ERROR_STOP=1 -f app/db/migrations/003_passage_labels.sql
+```
+
+Assigns unique labels to existing passages without changing
+their IDs or text. Existing highlights, threads and comments
+are preserved.
+
+New prose imports use section.paragraph labels, while supported
+drama imports use act.scene.line labels.
+
+Drama line numbers are based on the imported source and may
+differ from published edition line numbers.
+
+Fresh installations using the latest schema.sql do not require
+these migrations.
+
+Coordinate migrations with the updated server deployment.
+Do not run sample.sql against a production database.
+
+Private text uploads support prose and poetry formatting.
+Prose joins hard-wrapped lines, while poetry preserves
+line breaks. Plays with recognizable Act and Scene headings
+are detected automatically.
+
+Passage labels use sequential section and paragraph numbers
+for prose, and act.scene.line numbers for supported plays.
+Drama line numbers refer to source lines rather than a
+standard scholarly edition.
+
+Existing imported passages are not reformatted automatically,
+so saved highlight offsets remain valid.
  
 ### Tables and sample data
  
@@ -93,7 +134,7 @@ Also set `SESSION_SECRET` in `.env` to any long random string.
 npm start
 ```
  
-Open http://localhost:3000/read/1
+Open http://localhost:3000 to access Manicule.
  
 ## Troubleshooting
  

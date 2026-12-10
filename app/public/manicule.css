@@ -500,3 +500,43 @@ body.reader-page {
   border-radius: 50%;
   background: #487b42;
 }
+
+/* Passage labels and verse formatting */
+
+.reader-text-column {
+  padding-left: 4.5em;
+}
+
+.plabel {
+  left: -5.5em;
+  width: 4.5em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pbody.verse {
+  white-space: pre-line;
+}
+
+@media (max-width: 760px) {
+  .reader-text-column {
+    padding-left: 3.5em;
+  }
+
+  .plabel {
+    left: -4.5em;
+    width: 3.8em;
+    font-size: 0.7em;
+  }
+}
+
+.upload-format-help {
+  color: var(--text-muted);
+  font-size: 0.85em;
+  margin-top: 0;
+  margin-bottom: 1.5em;
+}
+
+#upload-format {
+  width: 100%;
+  max-width: 420px;
+}

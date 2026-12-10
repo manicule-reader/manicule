@@ -202,11 +202,15 @@ async function showSection() {
     el.className = "passage";
     el.dataset.pid = p.id;
     el.dataset.seq = p.seq;
+    el.dataset.label = p.label ?? String(p.seq);
     el.id = `p${p.seq}`;
-    const label = link(`#p${p.seq}`, p.seq);
+    const label = link(`#p${p.seq}`, p.label ?? p.seq);
     label.className = "plabel";
     const body = document.createElement("span");
     body.className = "pbody";
+    if (p.is_verse) {
+      body.classList.add("verse");
+    }
     el.append(label, body);
     $("#text").append(el);
 

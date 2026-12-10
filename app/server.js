@@ -121,7 +121,10 @@ app.get("/api/books/:id/sections/:seq", requireBookAccess, async (req, res) => {
     const s = section.rows[0];
 
     const passages = await pool.query(
-      "SELECT id, seq, body FROM passages WHERE section_id = $1 ORDER BY seq",
+      `SELECT id, seq, body, label, is_verse
+      FROM passages
+      WHERE section_id = $1
+      ORDER BY seq`,
       [s.id]
     );
     const neighbors = await pool.query(

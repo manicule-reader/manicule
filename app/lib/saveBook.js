@@ -17,17 +17,30 @@ async function insertSections(client, bookId, sections) {
   const sectionIds = [];
   const seqs = [];
   const bodies = [];
+  const labels = [];
+  const verseFlags = [];
+
   for (const s of sections) {
-    for (const p of s.passages) {
+    for (const [index, p] of s.passages.entries()) {
       sectionIds.push(sectionIdBySeq.get(s.seq));
       seqs.push(p.seq);
       bodies.push(p.body);
+      labels.push(p.label ?? `${s.seq}.${index + 1}`);
+      verseFlags.push(p.is_verse ?? false);
     }
   }
+
   await client.query(
-    `INSERT INTO passages (book_id, section_id, seq, body)
-     SELECT $1, * FROM unnest($2::int[], $3::int[], $4::text[])`,
-    [bookId, sectionIds, seqs, bodies]
+    `INSERT INTO passages
+      (book_id, section_id, seq, body, label, is_verse)
+    SELECT $1, * FROM unnest(
+      $2::int[],
+      $3::int[],
+      $4::text[],
+      $5::text[],
+      $6::boolean[]
+    )`,
+    [bookId, sectionIds, seqs, bodies, labels, verseFlags]
   );
 }
 

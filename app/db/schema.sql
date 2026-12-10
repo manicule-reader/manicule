@@ -43,7 +43,10 @@ CREATE TABLE IF NOT EXISTS passages (
     section_id INTEGER NOT NULL REFERENCES sections(id) ON DELETE CASCADE,
     seq INTEGER NOT NULL,
     body TEXT NOT NULL,
-    UNIQUE (book_id, seq)
+    label TEXT NOT NULL,
+    is_verse BOOLEAN NOT NULL DEFAULT false,
+    UNIQUE (book_id, seq),
+    UNIQUE (book_id, label)
 );
 
 CREATE TABLE IF NOT EXISTS groups (
