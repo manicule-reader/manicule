@@ -1,6 +1,9 @@
 const express = require("express");
 const pool = require("../db/pool");
 const parseId = require("../utils/parseId");
+const requireAuth = require("../middleware/auth");
+const { getCatalogEntry } = require("../lib/catalog");
+const { importText, UnsupportedFormatError } = require("../services/textService");
 
 const router = express.Router();
 
@@ -45,6 +48,66 @@ router.get("/", async (req, res) => {
   } catch (error) {
     console.error("Catalog search error:", error);
     res.status(500).json({ error: "Unable to search the catalog" });
+  }
+});
+
+//users with an import running, so each user downloads one text at a time
+//in memory only, so it resets when the server restarts
+const importing = new Set();
+
+//download a catalog text and return where to read it
+router.post("/:id/import", requireAuth, async (req, res) => {
+  const gutenbergId = parseId(req.params.id);
+  if (gutenbergId === null || gutenbergId === 0) {
+    return res.status(400).json({ error: "Invalid text ID" });
+  }
+
+  const userId = req.session.userId;
+  if (importing.has(userId)) {
+    return res.status(429).json({ error: "Finish your current download first" });
+  }
+  importing.add(userId);
+
+  try {
+    if ((await getCatalogEntry(gutenbergId)) === null) {
+      return res.status(404).json({ error: "Text not found in the catalog" });
+    }
+
+    const existing = await pool.query(
+      "SELECT 1 FROM books WHERE gutenberg_id = $1",
+      [gutenbergId]
+    );
+    if (existing.rows.length > 0) {
+      return res.status(409).json({ error: "This text has already been added" });
+    }
+
+    //importText builds the mirror url from the id's digits, so it needs a string
+    const result = await importText(String(gutenbergId));
+    if (result === null) {
+      return res.status(502).json({ error: "Couldn't download this text from Project Gutenberg" });
+    }
+    //-1 means someone else imported it first, which is still a success for us
+
+    const book = await pool.query(
+      `SELECT b.id AS book_id, g.id AS public_group_id
+       FROM books b
+       LEFT JOIN groups g ON g.book_id = b.id AND g.is_public
+       WHERE b.gutenberg_id = $1`,
+      [gutenbergId]
+    );
+
+    return res.status(201).json({
+      bookId: book.rows[0].book_id,
+      publicGroupId: book.rows[0].public_group_id,
+    });
+  } catch (error) {
+    if (error instanceof UnsupportedFormatError) {
+      return res.status(422).json({ error: "We couldn't split this text into chapters" });
+    }
+    console.error("Catalog import error:", error);
+    return res.status(500).json({ error: "Unable to add this text" });
+  } finally {
+    importing.delete(userId);
   }
 });
 
