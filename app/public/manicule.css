@@ -193,11 +193,6 @@ button, input, textarea, select {
   border-bottom: 1px solid var(--border);
 }
 
-.library-header h1 {
-  margin: 0;
-  font-size: 1.2em;
-}
-
 .library-header h1 a {
   color: var(--text-bright);
   text-decoration: none;
