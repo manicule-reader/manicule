@@ -70,6 +70,8 @@ async function createGroupWith(book, button) {
 if (groupName) {
   document.getElementById("breadcrumb").hidden = false;
   document.getElementById("library-heading").textContent = "Choose a text";
+  document.getElementById("library-description").textContent =
+  `Choose a text for your new reading group, "${groupName}".`;
 } else {
   //only when browsing, so picking a text for a new group isn't interrupted
   const addTextButton = document.getElementById("add-text-button");

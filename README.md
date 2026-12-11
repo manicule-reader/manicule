@@ -161,6 +161,30 @@ This will pull the catalog and upload it to your local database IF you have the 
 
 If all of those worked properly, the text should be downloaded to your local DB, and you will be able to view it from the library.
 
+## Passage citations
+
+Readers can reference passages in comments and replies using
+double brackets around a passage label.
+
+Examples:
+
+- `[[1.2]]` references a prose passage.
+- `[[3.1.78]]` references a passage in a play.
+
+Valid citations become clickable links with passage previews
+on hover or keyboard focus. Clicking a citation opens the
+referenced passage, including passages in other chapters.
+
+Invalid references remain plain text.
+
+Citation counts appear beside passage labels and update
+when new comments are posted. Counts are scoped to the
+current reading group and book.
+
+Repeated references count as separate citation occurrences.
+Citation counts are calculated from stored comments, so
+no additional database migration is required.
+
 ## Testing
 
 The integration tests verify authentication, group membership,

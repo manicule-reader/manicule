@@ -51,23 +51,52 @@ async function loadGroups() {
   for (const group of data.groups) {
     const groupLink = document.createElement("a");
     groupLink.className = "group-row";
-    groupLink.href = `/read/${group.book_id}/1?group=${group.id}`;
+    groupLink.href = `/read/${group.book_id}?group=${group.id}`;
+
+    // Decorative book icon
+    const icon = document.createElement("span");
+    icon.className = "group-icon";
+    icon.setAttribute("aria-hidden", "true");
+
+    icon.innerHTML = `
+      <svg width="24" height="24" viewBox="0 0 24 24"
+           fill="none" stroke="currentColor"
+           stroke-width="1.5" stroke-linecap="round"
+           stroke-linejoin="round">
+        <path d="M12 7v14"/>
+        <path d="M3 18V4c4-1 7 0 9 3 2-3 5-4 9-3v14c-4-1-7 0-9 3-2-3-5-4-9-3Z"/>
+      </svg>
+    `;
 
     const details = document.createElement("div");
+    details.className = "group-details";
 
     const name = document.createElement("strong");
+    name.className = "group-name";
     name.textContent = group.name;
 
     const book = document.createElement("span");
+    book.className = "group-book";
     book.textContent = group.book_title;
 
     details.append(name, book);
 
+    const meta = document.createElement("div");
+    meta.className = "group-meta";
+
     const members = document.createElement("span");
+    members.className = "group-members";
     members.textContent =
       `${group.member_count} ${group.member_count === 1 ? "member" : "members"}`;
 
-    groupLink.append(details, members);
+    const arrow = document.createElement("span");
+    arrow.className = "group-arrow";
+    arrow.textContent = "›";
+    arrow.setAttribute("aria-hidden", "true");
+
+    meta.append(members, arrow);
+
+    groupLink.append(icon, details, meta);
     groupsList.appendChild(groupLink);
   }
 }

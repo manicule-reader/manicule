@@ -94,3 +94,36 @@ document.getElementById("more-books").addEventListener("click", showBooks);
 
 showAccount();
 showBooks();
+
+async function showRecentDiscussions() {
+  const list = document.getElementById("recent-discussions");
+  try {
+    const response = await fetch("/api/discussions/recent");
+    if (!response.ok) throw new Error("Unable to load discussions");
+    const { discussions } = await response.json();
+    list.replaceChildren();
+    if (!discussions.length) {
+      const empty = document.createElement("li");
+      empty.textContent = "No public discussions yet. Open a text to start one.";
+      list.append(empty);
+      return;
+    }
+    for (const d of discussions) {
+      const item = document.createElement("li");
+      const preview = document.createElement("blockquote");
+      preview.textContent = d.preview;
+      const meta = document.createElement("p");
+      meta.className = "meta";
+      const link = document.createElement("a");
+      const section = d.section_seq == null ? "" : `/${d.section_seq}`;
+      link.href = `/read/${d.book_id}${section}?group=${d.group_id}`;
+      link.textContent = `${d.reply_count} ${d.reply_count === 1 ? "reply" : "replies"} · Open reader`;
+      meta.append(`${d.book_title}${d.passage_label ? ` · ${d.passage_label}` : " · Whole-book discussion"} · `, link, ` · ${d.username || "Reader"}`);
+      item.append(preview, meta);
+      list.append(item);
+    }
+  } catch {
+    list.textContent = "Couldn't load recent discussions.";
+  }
+}
+showRecentDiscussions();

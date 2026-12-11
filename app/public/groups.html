@@ -8,20 +8,37 @@
   <link rel="stylesheet" href="/manicule.css">
 </head>
 <body>
-  <header class="groups-header">
-    <h1>Manicule</h1>
-
-    <div class="account-info">
-      <span id="username"></span>
-      <button id="logout-button" type="button">Log out</button>
-    </div>
-  </header>
+  <div id="site-navigation" class="global-header"></div>
+  <script src="/navigation.js" defer></script>
 
   <main>
-    <div class="groups-title">
-      <h2>My Groups</h2>
-      <button id="create-group-button" type="button">Create group</button>
-      <button id="upload-text-button" type="button">Upload a text</button>
+    <div class="page-heading">
+      <h1>My Groups</h1>
+
+      <div class="account-info">
+        <span id="username"></span>
+        <button id="logout-button" type="button">
+          Log out
+        </button>
+      </div>
+    </div>
+
+    <p class="page-description">
+      Continue reading with your groups or start a new discussion.
+    </p>
+
+    <div class="page-actions">
+      <button id="create-group-button"
+              class="primary-button"
+              type="button">
+        + Create group
+      </button>
+
+      <button id="upload-text-button"
+              class="secondary-button"
+              type="button">
+        Upload a text
+      </button>
     </div>
 
     <form id="create-group-form" hidden>

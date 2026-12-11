@@ -1,4 +1,4 @@
-import { messageRow } from "/list.js";
+import { messageRow, bookIcon } from "/list.js";
 
 const PAGE = 25;
 const MIN_QUERY = 2;
@@ -105,7 +105,7 @@ function textRow(text) {
   author.textContent = text.author ?? "Unknown";
 
   details.append(title, author);
-  row.append(details);
+  row.append(bookIcon(), details);
 
   //shown greyed out when logged out so people can see what logging in gets them
   const button = document.createElement("button");
